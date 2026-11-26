@@ -1,0 +1,60 @@
+@import './styles/tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-radius: 0; /* tasarım kuralı: keskin köşe */
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: 'Geist', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: normal;
+  color: var(--metin);
+  background: var(--zemin);
+  -webkit-font-smoothing: antialiased;
+}
+
+p,
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--metin);
+  outline-offset: 2px;
+}
+
+/* Animasyon yok: kullanıcı tercihi ne olursa olsun geçişler anlık. */
+* {
+  transition: none !important;
+  animation: none !important;
+}

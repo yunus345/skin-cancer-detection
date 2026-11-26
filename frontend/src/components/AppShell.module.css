@@ -1,0 +1,161 @@
+/* Sayfa iskeleti: üst menü + üç sütun (DESIGN.md "Yerleşim"). Tasarım genişliği 1440 px. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 100vh;
+  padding: 22px 24px 24px;
+}
+
+/* Üst menü: logo | siyah şerit | arama + profil */
+.top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: -0.63px;
+  white-space: nowrap;
+  color: var(--metin);
+  text-decoration: none;
+}
+.menu {
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  background: var(--menu);
+  box-shadow: var(--golge-menu);
+}
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 24px;
+  font-size: 15px;
+  color: var(--menu-pasif);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tab.active {
+  padding-left: 18px;
+  background: var(--beyaz);
+  color: var(--metin);
+  font-weight: 500;
+}
+.right {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 220px;
+  height: 48px;
+  padding: 0 16px;
+  background: var(--kart);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 14px;
+}
+.search input::placeholder {
+  color: var(--metin-3);
+}
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 18px 5px 5px;
+  background: var(--kart);
+}
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  background: var(--vurgu);
+  color: var(--vurgu-metin);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.profileName {
+  font-size: 14.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.profileSub {
+  font-size: 11.5px;
+  color: var(--metin-2);
+}
+
+/* Gövde: sol 290 | orta esnek | sağ 400 */
+.body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--sol-sutun) minmax(0, 1fr) var(--sag-sutun);
+  gap: var(--sutun-arasi);
+  align-items: stretch;
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kart-arasi);
+  min-width: 0;
+}
+
+/* Dar ekran: sütunlar alt alta; sıra orta, sağ, sol (önce analiz, sonra asistan) */
+@media (max-width: 1100px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr); /* minmax(0, …): içerik sütunu ekrandan geniş itmesin */
+    justify-items: start;
+  }
+  .menu {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .right {
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start; /* satırlar ekran yüksekliğini doldurmak için gerilmesin */
+  }
+  .middle {
+    order: 1;
+  }
+  .rightCol {
+    order: 2;
+  }
+  .left {
+    order: 3;
+  }
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 16px;
+  }
+  .search {
+    width: auto;
+    flex: 1;
+  }
+  .profile {
+    display: none; /* telefonda yer açmak için; demo profili kritik değil */
+  }
+}

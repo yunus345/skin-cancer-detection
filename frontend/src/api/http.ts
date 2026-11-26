@@ -1,0 +1,33 @@
+// Gerçek backend istemcisi (W3 hazır olunca). Adres VITE_API_URL ortam değişkeninden gelir; repoya girmez.
+
+import { ApiError, type ApiClient, type ApiErrorCode } from './types';
+import { checkUpload } from './upload';
+
+async function request<T>(base: string, path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${base}${path}`, init);
+  } catch {
+    throw new ApiError('baglanti', 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.', 0);
+  }
+  if (!res.ok) {
+    // api.md: hata gövdesi her zaman { error, message }.
+    const body = (await res.json().catch(() => null)) as { error?: ApiErrorCode; message?: string } | null;
+    throw new ApiError(body?.error ?? 'baglanti', body?.message ?? 'Analiz yapılamadı.', res.status);
+  }
+  return res.json() as Promise<T>;
+}
+
+export function httpClient(base: string): ApiClient {
+  return {
+    health: () => request(base, '/health'),
+    model: () => request(base, '/model'),
+    predict: (image) => {
+      checkUpload(image);
+      const form = new FormData();
+      form.append('image', image);
+      form.append('gradcam', 'true');
+      return request(base, '/predict', { method: 'POST', body: form });
+    },
+  };
+}

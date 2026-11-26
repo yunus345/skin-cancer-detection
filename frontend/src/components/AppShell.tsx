@@ -1,0 +1,61 @@
+import type { ReactNode } from 'react';
+import { NavLink, Link } from 'react-router-dom';
+import { Icon, type IconName } from './Icon';
+import s from './AppShell.module.css';
+
+const TABS: { to: string; label: string; icon: IconName }[] = [
+  { to: '/analiz', label: 'Yeni Analiz', icon: 'menu-scan' },
+  { to: '/kayitlar', label: 'Hasta Kayıtları', icon: 'users' },
+  { to: '/ayarlar', label: 'Ayarlar', icon: 'gear' },
+];
+
+function TopBar() {
+  return (
+    <header className={s.top}>
+      <Link to="/analiz" className={s.logo}>
+        <Icon name="logo" size={30} />
+        Derma Analiz
+      </Link>
+      <nav className={s.menu} aria-label="Ana menü">
+        {TABS.map((t) => (
+          <NavLink key={t.to} to={t.to} className={({ isActive }) => `${s.tab} ${isActive ? s.active : ''}`}>
+            {({ isActive }) => (
+              <>
+                {isActive && <Icon name={t.icon} size={17} />}
+                {t.label}
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
+      <div className={s.right}>
+        <label className={s.search}>
+          <Icon name="search" size={17} />
+          {/* Arama tarayıcıdaki kayıtlarda yapılacak (Hasta Kayıtları adımında bağlanır). */}
+          <input type="search" placeholder="Hasta ara…" aria-label="Hasta ara" />
+        </label>
+        <div className={s.profile}>
+          <span className={s.avatar}>AD</span>
+          <span>
+            <p className={s.profileName}>Dr. Ayşe Demir</p>
+            <p className={s.profileSub}>Demo hesabı</p>
+          </span>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/** Üç sütunlu sayfa: her ekran sol / orta / sağ içeriğini verir. */
+export function AppShell({ left, middle, right }: { left: ReactNode; middle: ReactNode; right: ReactNode }) {
+  return (
+    <div className={s.page}>
+      <TopBar />
+      <main className={s.body}>
+        <div className={`${s.column} ${s.left}`}>{left}</div>
+        <div className={`${s.column} ${s.middle}`}>{middle}</div>
+        <div className={`${s.column} ${s.rightCol}`}>{right}</div>
+      </main>
+    </div>
+  );
+}

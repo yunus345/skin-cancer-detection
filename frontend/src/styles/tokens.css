@@ -1,0 +1,62 @@
+/* Tasarım token'ları: docs/design/DESIGN.md "Renkler". Bileşenler renk/ölçüyü buradan alır, sabit değer yazmaz. */
+
+@font-face {
+  font-family: 'Geist';
+  src: url('../assets/fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900; /* değişken font: tek dosyada 400 / 500 / 600 */
+  font-display: swap;
+}
+
+:root {
+  /* Zemin ve yüzeyler */
+  --zemin: #ecebe6;
+  --kart: #f6f5f1;
+  --beyaz: #ffffff;
+  --acik: #e9e7e1;
+  --cizgi: #e6e4de;
+
+  /* Metin */
+  --metin: #141414;
+  --metin-2: #77756f;
+  --metin-3: #a3a19b;
+
+  /* Vurgu */
+  --vurgu: #d6cfc2;
+  --vurgu-metin: #4a4236;
+
+  /* Koyu yüzeyler (menü şeridi, seçili satır, Model hakkında) */
+  --menu: #161616;
+  --menu-pasif: #d2d0ca;
+  --koyu-metin-2: #a9a7a1;
+  --koyu-metin-3: #8e8c86;
+  --koyu-kart: #232323;
+  --koyu-etiket: #2e2e2e;
+
+  /* Risk ve uyarı */
+  --risk-dusuk: #8fa876;
+  --risk-orta: #d4ae5c;
+  --risk-yuksek: #d0584f;
+  --melanom: #e8968a;
+  --uyari-zemin: #fbe3d6;
+  --uyari-metin: #b4541a;
+
+  /* Ek tonlar */
+  --onay-cerceve: #c9c6be;
+  --kesikli-cerceve: #bdbab2;
+  --foto-cerceve: #d6d3cc;
+  --pasif-buton: #cfccc5;
+
+  /* Gölgeler: yalnızca menü, açılır kart, yükleme alanı */
+  --golge-menu: 0 8px 20px rgba(26, 23, 13, 0.18);
+  --golge-kart: 0 14px 34px rgba(26, 23, 13, 0.14);
+  --golge-yukleme: 0 20px 44px rgba(26, 23, 13, 0.08);
+  --golge-satir: 0 2px 6px rgba(26, 23, 13, 0.05);
+
+  /* Yerleşim */
+  --sol-sutun: 290px;
+  --sag-sutun: 400px;
+  --sutun-arasi: 16px;
+  --kart-arasi: 14px;
+
+  /* Köşe yuvarlaklığı her yerde 0: kasıtlı olarak değişken yok. */
+}
