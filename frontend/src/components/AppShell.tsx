@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink, Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { DOCTOR } from '../demo';
 import { Icon, type IconName } from './Icon';
 import s from './AppShell.module.css';
@@ -11,6 +11,12 @@ const TABS: { to: string; label: string; icon: IconName }[] = [
 ];
 
 function TopBar() {
+  // Arama tarayıcıdaki hasta kayıtlarında yapılır: yazınca Hasta Kayıtları'na ?ara= ile geçer.
+  const [params] = useSearchParams();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const query = pathname === '/kayitlar' ? (params.get('ara') ?? '') : '';
+  const search = (v: string) => navigate(v ? `/kayitlar?ara=${encodeURIComponent(v)}` : '/kayitlar', { replace: pathname === '/kayitlar' });
   return (
     <header className={s.top}>
       {/* Uygulama adı yok (kullanıcı kararı): yalnızca halka ikonu. */}
@@ -32,8 +38,7 @@ function TopBar() {
       <div className={s.right}>
         <label className={s.search}>
           <Icon name="search" size={17} />
-          {/* Arama tarayıcıdaki kayıtlarda yapılacak (Hasta Kayıtları adımında bağlanır). */}
-          <input type="search" placeholder="Hasta ara…" aria-label="Hasta ara" />
+          <input type="search" placeholder="Hasta ara…" aria-label="Hasta ara" value={query} onChange={(e) => search(e.target.value)} />
         </label>
         <div className={s.profile}>
           <span className={s.avatar}>{DOCTOR.initials}</span>

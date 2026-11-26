@@ -5,6 +5,7 @@ import type { ClassCode, Mode, ModelResponse, PredictResponse, Risk } from '../.
 import { className, percent, RISK_LABEL, TYPE_LABEL } from '../../api/format';
 import { CHIP_LABEL, type ChipId } from '../../assistant';
 import { Icon } from '../../components/Icon';
+import { LesionImage } from '../../components/LesionImage';
 import { Button, Chip, IconButton, ModelBadge, Panel, RiskDot, Segmented, Tag } from '../../components/ui';
 import s from './Analiz.module.css';
 import { formatDate, type Abcde, type Status } from './helpers';
@@ -164,7 +165,8 @@ function HowItWorks() {
 }
 
 /** Karar ile en olası sınıf ayrı gösterilir (kullanıcı kararı); karar satırı siyah vurgulanır. */
-function ClassCard({ result, mode, info, showUncertain, gradcamOn, onGradcam }: {
+export function ClassCard({ title = 'Olası sınıflar', result, mode, info, showUncertain, gradcamOn, onGradcam }: {
+  title?: string;
   result: PredictResponse;
   mode: Mode;
   info: ModelResponse;
@@ -179,7 +181,7 @@ function ClassCard({ result, mode, info, showUncertain, gradcamOn, onGradcam }: 
   return (
     <div className={s.floatCard}>
       <div className={s.floatHead}>
-        <span>Olası sınıflar</span>
+        <span>{title}</span>
         {result.uncertain ? showUncertain && <Tag tone="uyari">Emin değil</Tag> : <Tag tone="vurgu">Emin</Tag>}
       </div>
       <div className={s.decision}>
@@ -245,14 +247,13 @@ export function ImageArea(props: {
   } else {
     box = (
       <div className={s.photoBox}>
-        {photoUrl && <img className={`${s.photo} ${status.kind !== 'sonuc' ? s.dim : ''}`} src={photoUrl} alt="Yüklenen fotoğraf" />}
+        {photoUrl && (
+          <LesionImage src={photoUrl} heatmap={result && props.gradcamOn ? heatmap?.image : null} opacity={props.opacity} dim={status.kind !== 'sonuc'} />
+        )}
         {result && props.gradcamOn && heatmap && (
-          <>
-            <img className={s.heatmap} src={heatmap.image} alt="" style={{ opacity: props.opacity }} />
-            <span className={s.heatmapLabel}>
-              <Tag tone="koyu">Grad-CAM: {className(heatmap.class, info).toLocaleLowerCase('tr')} için</Tag>
-            </span>
-          </>
+          <span className={s.heatmapLabel}>
+            <Tag tone="koyu">Grad-CAM: {className(heatmap.class, info).toLocaleLowerCase('tr')} için</Tag>
+          </span>
         )}
         {status.kind === 'yukleniyor' && (
           <div className={s.statusBox} role="status">
@@ -396,7 +397,8 @@ export function ClassTable({ result, info }: { result: PredictResponse | null; i
 
 export type Message = { role: 'bot' | 'user'; text: string };
 
-export function AssistantPanel({ messages, chips, hasResult, onChip }: {
+export function AssistantPanel({ messages, chips, hasResult, onChip, subtitle = 'Sonuç yorumlama asistanı' }: {
+  subtitle?: string;
   messages: Message[];
   chips: ChipId[];
   hasResult: boolean;
@@ -410,7 +412,7 @@ export function AssistantPanel({ messages, chips, hasResult, onChip }: {
         </span>
         <span>
           <p className={s.assistantTitle}>Asistan</p>
-          <p className={s.assistantSub}>Sonuç yorumlama asistanı</p>
+          <p className={s.assistantSub}>{subtitle}</p>
         </span>
       </div>
       <div className={s.messages} aria-live="polite">

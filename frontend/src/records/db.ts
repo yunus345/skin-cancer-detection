@@ -92,3 +92,39 @@ export async function listRecords(): Promise<RecordEntry[]> {
   await done(tx);
   return (req.result as RecordEntry[]).sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
+
+/**
+ * İçe aktarma: hepsi TEK transaction'da. Aynı `id` (uuid) zaten varsa kayıt atlanır (iki kez içe aktarmak çoğaltmaz).
+ * Eklenen kayıtlara bu tarayıcının sayacından yeni numara verilir; böylece "Kayıt #0001" burada da benzersiz kalır.
+ */
+export async function importRecords(entries: RecordEntry[]): Promise<{ added: number; skipped: number }> {
+  const db = await openDb();
+  const tx = db.transaction(['records', 'meta'], 'readwrite');
+  const store = tx.objectStore('records');
+  const meta = tx.objectStore('meta');
+  let added = 0;
+  let skipped = 0;
+  const keysReq = store.getAllKeys();
+  const counterReq = meta.get('counter');
+  // Aynı transaction'daki istekler sırayla tamamlanır: önce anahtarlar, sonra sayaç. İkinci işleyici ilkinin içinde
+  // bağlanır ki iki sonuç da hazırken çalışsın.
+  keysReq.onsuccess = () => {
+    counterReq.onsuccess = () => {
+      const existing = new Set(keysReq.result as string[]);
+      let counter = (counterReq.result?.value as number | undefined) ?? 0;
+      for (const entry of entries) {
+        if (existing.has(entry.id)) {
+          skipped++;
+          continue;
+        }
+        existing.add(entry.id); // dosyanın kendi içinde tekrar eden kimlik de bir kez eklenir
+        store.add({ ...entry, number: ++counter });
+        added++;
+      }
+      meta.put({ key: 'counter', value: counter });
+    };
+  };
+  await done(tx);
+  if (added) window.dispatchEvent(new Event(CHANGED_EVENT));
+  return { added, skipped };
+}
