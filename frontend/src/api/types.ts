@@ -23,6 +23,7 @@ export type ModelResponse = {
       macro_f1: number;
       balanced_accuracy: number;
       macro_auc: number;
+      mel_recall_normal: number;
       mel_recall_screening: number;
     };
   };

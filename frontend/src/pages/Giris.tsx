@@ -34,7 +34,6 @@ export default function Giris({ onLogin }: { onLogin: () => void }) {
         <img className={s.light2} src={light2} alt="" />
         <div className={s.logo}>
           <Icon name="logo" size={30} />
-          Derma Analiz
         </div>
         <div className={s.text}>
           <span className={s.label}>Karar destek prototipi</span>

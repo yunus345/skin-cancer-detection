@@ -1,49 +1,163 @@
-import { useEffect, useState } from 'react';
-import { api, usingMock } from '../api';
-import { AppShell } from '../components/AppShell';
-import { Button, Chip, IconButton, ListRow, ModelBadge, Panel, Segmented, Tag } from '../components/ui';
+// Yeni Analiz (Figma 17:390 boş, 17:30 sonuç). Akış: fotoğraf → POST /predict → sonuç.
+// Mod değişince yeni istek yok: cevapta iki modun sonucu birlikte geliyor (api.md).
 
-// GEÇİCİ: adım 3a'nın bileşen vitrini. Adım 3c'de Figma 17:390 / 17:30'a göre gerçek ekranla değişecek.
+import { useEffect, useRef, useState } from 'react';
+import { api, ApiError, type Mode, type ModelResponse } from '../api';
+import { checkUpload } from '../api/upload';
+import { chipAnswer, CHIP_LABEL, CHIPS_EMPTY, CHIPS_RESULT, type ChipId } from '../assistant';
+import { AppShell } from '../components/AppShell';
+import { Panel } from '../components/ui';
+import { useSettings } from '../settings';
+import s from './analiz/Analiz.module.css';
+import { EMPTY_ABCDE, useFilePickers, type Abcde, type Status } from './analiz/helpers';
+import { AnalysisHeader, AssistantPanel, Checklist, ClassTable, ImageArea, MetricCards, type Message } from './analiz/parts';
+
 export default function YeniAnaliz() {
-  const [mode, setMode] = useState<'normal' | 'tarama'>('normal');
+  const settings = useSettings();
+  const [info, setInfo] = useState<ModelResponse | null>(null);
   const [health, setHealth] = useState<boolean | null>(null);
+  const [status, setStatus] = useState<Status>({ kind: 'bos' });
+  const [file, setFile] = useState<File | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>(settings.default_mode);
+  const [gradcamOn, setGradcamOn] = useState(settings.gradcam_on_start);
+  const [chat, setChat] = useState<Message[]>([]); // chip soruları ve cevapları (özet ayrı, moda göre değişir)
+  const [abcde, setAbcde] = useState<Abcde>(EMPTY_ABCDE);
+  const requestId = useRef(0); // eski bir isteğin cevabı yeni analizin üstüne yazılmasın
 
   useEffect(() => {
+    api.model().then(setInfo);
     api.health().then((h) => setHealth(h.status === 'ok')).catch(() => setHealth(false));
   }, []);
 
+  // Fotoğraf önizleme adresi: değişince eskisini bellekten bırak.
+  useEffect(() => {
+    if (!file) return setPhotoUrl(null);
+    const url = URL.createObjectURL(file);
+    setPhotoUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  const analyze = async (f: File) => {
+    const id = ++requestId.current;
+    setStatus({ kind: 'yukleniyor' });
+    try {
+      const result = await api.predict(f);
+      if (id !== requestId.current) return;
+      setStatus({ kind: 'sonuc', result });
+      setHealth(true);
+    } catch (e) {
+      if (id !== requestId.current) return;
+      const message = e instanceof ApiError ? e.message : 'Beklenmeyen bir hata oluştu.';
+      if (e instanceof ApiError && (e.status === 503 || e.code === 'baglanti')) setHealth(false);
+      setStatus({ kind: 'hata', message });
+    }
+  };
+
+  const onFile = (f: File) => {
+    // Tür ve boyut kontrolü önce tarayıcıda: hatalı dosya için sunucuya gitmeye gerek yok.
+    try {
+      checkUpload(f);
+    } catch (e) {
+      setFileError(e instanceof ApiError ? e.message : 'Bu dosya yüklenemedi.');
+      return;
+    }
+    setFileError(null);
+    setFile(f);
+    setChat([]);
+    setAbcde(EMPTY_ABCDE);
+    analyze(f);
+  };
+
+  const reset = () => {
+    requestId.current++;
+    setStatus({ kind: 'bos' });
+    setFile(null);
+    setFileError(null);
+    setChat([]);
+    setAbcde(EMPTY_ABCDE);
+    setMode(settings.default_mode);
+    setGradcamOn(settings.gradcam_on_start);
+  };
+
+  const pickers = useFilePickers(onFile);
+
+  // Yalnızca geliştirmede (npm run dev): ?onizleme ile sentetik bir görüntü otomatik analiz edilir, ekran görüntüsü
+  // almak için. Gerçek hasta görüntüsü değil, canvas'ta çizilmiş kahverengi bir leke. Üretim derlemesinde bu kod yok.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (!import.meta.env.DEV || !params.has('onizleme')) return;
+    if (params.get('mod') === 'tarama') setMode('tarama');
+    const canvas = Object.assign(document.createElement('canvas'), { width: 600, height: 450 });
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#d9b9a3';
+    ctx.fillRect(0, 0, 600, 450);
+    const g = ctx.createRadialGradient(300, 225, 10, 300, 225, 150);
+    g.addColorStop(0, '#4a2c1d');
+    g.addColorStop(1, 'rgba(120, 80, 60, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 600, 450);
+    canvas.toBlob((blob) => blob && onFile(new File([blob], 'onizleme.png', { type: 'image/png' })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca ilk açılışta bir kez
+  }, []);
+  const result = status.kind === 'sonuc' ? status.result : null;
+
+  if (!info) return null; // /model cevabı gelene kadar (mock'ta ~150 ms)
+
+  const onChip = (id: ChipId) => {
+    setChat((c) => [...c, { role: 'user', text: CHIP_LABEL[id] }, { role: 'bot', text: chipAnswer(id, info, result) }]);
+  };
+
+  // Özet her zaman seçili modun özeti: mod değişince ilk mesaj da değişir.
+  const messages: Message[] = result && settings.auto_summary ? [{ role: 'bot', text: result.modes[mode].summary }, ...chat] : chat;
+
   return (
-    <AppShell
-      left={
-        <Panel title="Son analizler" subtitle="Liste satırı ve risk noktaları">
-          <ListRow title="Elif Kaya" subtitle="Nevüs · 09:40" risk="dusuk" current />
-          <ListRow title="Burak Şahin" subtitle="Bazal hücreli karsinom · 13:05" risk="orta" />
-          <ListRow title="Zeynep Arslan" subtitle="Melanom şüphesi · 11:30" risk="yuksek" />
-        </Panel>
-      }
-      middle={
-        <Panel title="Bileşen vitrini (geçici)" subtitle={usingMock ? 'API: mock' : 'API: gerçek backend'}>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', padding: 4 }}>
-            <Segmented label="Mod" value={mode} onChange={setMode} options={[{ value: 'normal', label: 'Normal' }, { value: 'tarama', label: 'Tarama' }]} />
-            <ModelBadge ok={health} text={health === false ? 'Model ulaşılamıyor' : 'Model hazır'} />
-            <Button>Dosya seç</Button>
-            <Button variant="acik">Kameradan çek</Button>
-            <IconButton icon="upload" label="Fotoğraf yükle" />
-            <IconButton icon="plus-koyu" label="Yeni" variant="acik" />
-            <Tag>Fotoğraf bekleniyor</Tag>
-            <Tag tone="vurgu">Tamamlandı</Tag>
-            <Tag tone="uyari">Emin değil</Tag>
-          </div>
-        </Panel>
-      }
-      right={
-        <Panel title="Asistan" subtitle="Öneri çipleri">
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <Chip>Model nasıl çalışır?</Chip>
-            <Chip>Hangi görüntüler uygun?</Chip>
-          </div>
-        </Panel>
-      }
-    />
+    <>
+      {pickers.inputs}
+      <AppShell
+        left={
+          <>
+            {/* Son analizler ve yüksek riskli kayıtlar adım 3c-2'de IndexedDB'den dolacak. */}
+            <Panel title="Son analizler" subtitle="Bu tarayıcıda">
+              <p className={s.emptyList}>Henüz kayıt yok. Bir analizi hasta adıyla kaydedince burada görünür.</p>
+            </Panel>
+            <Panel title="Yüksek riskli kayıtlar" subtitle="Son 7 gün">
+              <p className={s.emptyList}>Kayıt yok.</p>
+            </Panel>
+            <Checklist value={abcde} onChange={setAbcde} />
+          </>
+        }
+        middle={
+          <>
+            <AnalysisHeader status={status} photoUrl={photoUrl} onOpenFile={pickers.openFile} onOpenCamera={pickers.openCamera} onNew={reset} />
+            <ImageArea
+              status={status}
+              photoUrl={photoUrl}
+              fileError={fileError}
+              mode={mode}
+              onMode={setMode}
+              health={health}
+              info={info}
+              gradcamOn={gradcamOn}
+              onGradcam={setGradcamOn}
+              opacity={settings.gradcam_opacity}
+              showUncertain={settings.uncertain_warning}
+              onFile={onFile}
+              onOpenFile={pickers.openFile}
+              onOpenCamera={pickers.openCamera}
+              onRetry={() => file && analyze(file)}
+            />
+            <MetricCards result={result} mode={mode} info={info} />
+          </>
+        }
+        right={
+          <>
+            <AssistantPanel messages={messages} chips={result ? CHIPS_RESULT : CHIPS_EMPTY} hasResult={!!result} onChip={onChip} />
+            <ClassTable result={result} info={info} />
+          </>
+        }
+      />
+    </>
   );
 }

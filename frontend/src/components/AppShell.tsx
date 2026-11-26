@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { NavLink, Link } from 'react-router-dom';
+import { DOCTOR } from '../demo';
 import { Icon, type IconName } from './Icon';
 import s from './AppShell.module.css';
 
@@ -12,9 +13,9 @@ const TABS: { to: string; label: string; icon: IconName }[] = [
 function TopBar() {
   return (
     <header className={s.top}>
-      <Link to="/analiz" className={s.logo}>
+      {/* Uygulama adı yok (kullanıcı kararı): yalnızca halka ikonu. */}
+      <Link to="/analiz" className={s.logo} aria-label="Yeni Analiz">
         <Icon name="logo" size={30} />
-        Derma Analiz
       </Link>
       <nav className={s.menu} aria-label="Ana menü">
         {TABS.map((t) => (
@@ -35,9 +36,9 @@ function TopBar() {
           <input type="search" placeholder="Hasta ara…" aria-label="Hasta ara" />
         </label>
         <div className={s.profile}>
-          <span className={s.avatar}>AD</span>
+          <span className={s.avatar}>{DOCTOR.initials}</span>
           <span>
-            <p className={s.profileName}>Dr. Ayşe Demir</p>
+            <p className={s.profileName}>{DOCTOR.name}</p>
             <p className={s.profileSub}>Demo hesabı</p>
           </span>
         </div>
