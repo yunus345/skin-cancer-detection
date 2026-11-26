@@ -21,7 +21,7 @@
 | C3: Daha güçlü ön eğitim | **Atlandı** |
 | C4: Final v2 kararı | ✅ Bitti (seçenek B: 5 fold ensemble) |
 | C5: Tek ölçüm ve karşılaştırma | ✅ Bitti: **v1 kalıyor** (commit c9eee16) |
-| W: Web uygulaması | W0 ✅ (Figma onaylı, `docs/design/DESIGN.md`); **sıradaki W1** (API sözleşmesi) |
+| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`); **sıradaki W4** frontend iskeleti (mock API, `feature/web`) |
 | R: Rapor | Bekliyor (**en son iş**) |
 
 ---
@@ -142,8 +142,8 @@ Bitti. Gürültü eşiği ve OOF tahminleri (9.029 görüntü) mevcut.
 - [x] Birebir kopya yok: yerleşim ve fikirler alınır, renkler/ikonlar/görseller kendimize ait. (Kullanıcı teyit etti, 2026-11-26.)
 
 ## W1. API sözleşmesi
-- [ ] `POST /predict` girdisi (görüntü + mod) ve çıktısı (`analysis_id`, sınıflar, olasılıklar, risk, emin değilim bayrağı, Grad-CAM, model sürümü, şablon özet metni) JSON şeması olarak `docs/api.md`'ye yazılır.
-- [ ] `POST /chat` (W6 için, şimdiden tanımlanır): girdi `{analysis_id, mesaj, geçmiş}`, çıktı `{cevap, kaynaklar, eylem}`. `eylem` örnekleri: `set_mode`, `toggle_gradcam`, `generate_report`.
+- [x] `POST /predict` girdisi (görüntü + mod) ve çıktısı (`analysis_id`, sınıflar, olasılıklar, risk, emin değilim bayrağı, Grad-CAM, model sürümü, şablon özet metni) JSON şeması olarak `docs/api.md`'ye yazılır. (2026-11-26: iki modun sonucu birlikte döner; risk kuralı, `GET /health`, `GET /model`, IndexedDB kayıt şeması da orada.)
+- [x] `POST /chat` (W6 için, şimdiden tanımlanır): girdi `{analysis_id, mesaj, geçmiş}`, çıktı `{cevap, kaynaklar, eylem}`. `eylem` örnekleri: `set_mode`, `toggle_gradcam`, `generate_report`.
 - [ ] Frontend ve backend bu sözleşmeye göre bağımsız geliştirilir.
 
 ## W2. Model paketleme
@@ -154,11 +154,11 @@ Bitti. Gürültü eşiği ve OOF tahminleri (9.029 görüntü) mevcut.
 
 ## W3. Backend (FastAPI)
 - [ ] `/predict` uç noktası, sözleşmeye uygun.
-- [ ] Grad-CAM (ensemble ise: tek model mi, ortalama mı, kararı yazılır).
+- [ ] Grad-CAM (ensemble ise: tek model mi, ortalama mı, kararı yazılır). (Karar: yalnızca seed 42; iki modun karar sınıfı için ayrı harita, `docs/api.md`.)
 - [ ] "Emin değilim" kuralı: en yüksek olasılık eşiğin altındaysa uyarı. Eşik val/OOF'ta belirlenir.
 - [ ] Şablon özet metni backend'de üretilir (sabit cümle + CNN sayıları).
 - [ ] Analiz sonuçları `analysis_id` ile **bellekte** kısa süre tutulur (ör. 30 dk), sonra silinir. Veritabanı yok. (Hasta kayıtları sunucuya hiç gelmez; tarayıcıda IndexedDB.)
-- [ ] Rapor taslağı uç noktası (PDF): mevcut analizden üretilir, hiçbir şey kaydedilmez.
+- [ ] ~~Rapor taslağı uç noktası (PDF)~~ → **PDF tarayıcıda üretilir** (kullanıcı kararı, 2026-11-26): kayıt tarayıcıda olduğu için sunucuya veri gitmez; backend'de rapor uç noktası yok (W4).
 - [ ] Gizlilik: görüntüler **diske kaydedilmez**, işlenip bellekten silinir; EXIF temizlenir; HTTPS.
 - [ ] Basit güvenlik: dosya boyutu/türü kontrolü, CORS sadece kendi frontend adresine açık, istek sınırı (rate limit).
 - [ ] Tahmin süresi ölçülür (ensemble CPU'da yavaşsa raporlanır).

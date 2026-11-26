@@ -104,7 +104,7 @@ Giriş ekranı sol paneli: `linear-gradient(124deg, #D0CBC0 0%, #E3E1DA 36%, #EC
 | Model rozeti | `--kart`, 8 px yeşil nokta + "Model hazır" / "ConvNeXt-T · v1" | 2, 3, 4 |
 | Liste satırı | küçük resim 40 + ad + alt satır + 8 px risk noktası; seçili satır beyaz + hafif gölge | 2, 3, 4 |
 | Yükleme alanı | beyaz %60, 1.5 px kesikli çerçeve, 64 px siyah ikon kutusu, iki buton | 2 |
-| Fotoğraf alanı | `--kart`, 1 px çerçeve; yüklenen fotoğraf + Grad-CAM katmanı | 3, 4 |
+| Fotoğraf alanı | `--kart`, 1 px çerçeve; yüklenen fotoğraf + Grad-CAM katmanı; Grad-CAM açıkken sol üstte "Grad-CAM: <sınıf> için" etiketi | 3, 4 |
 | Sınıf kartı | ilk 3 sınıf; 1. satır siyah, diğerleri `--kart`; sıra kutusu 30 px; altta Grad-CAM / Orijinal | 3, 4 |
 | Risk kartı | 42 px değer, 3 parçalı skala (20 px yükseklik, ara 5), "Düşük · Orta · Yüksek"; altında kural açıklaması (metin `docs/api.md`) | 3, 4 |
 | Melanom kartı | 42 px yüzde, `--acik` çubuk üstünde `--melanom` dolgu, siyah 2×28 eşik çizgisi | 3, 4 |
@@ -114,7 +114,7 @@ Giriş ekranı sol paneli: `linear-gradient(124deg, #D0CBC0 0%, #E3E1DA 36%, #EC
 | Kayıt geçmişi tablosu | Tarih / Sonuç / Risk / Mod | 4 |
 | Anahtar (toggle) | 46×28 | 5 |
 | Kaydırıcı | 180 px, 6 px ray | 5 |
-| Model hakkında kartı | `--menu` zemin, 4 metrik kutusu (`--koyu-kart`), eşik etiketleri | 5 |
+| Model hakkında kartı | `--menu` zemin, 4 metrik kutusu (`--koyu-kart`), eşik etiketleri, Grad-CAM notu (seed 42) | 5 |
 
 ## Ekran notları ve kararlar
 
@@ -174,9 +174,10 @@ uyarısı, asistan otomatik özet. **"Oturum zaman aşımı" satırı kaldırıl
 2. ✅ **Tarama modunda karar ile en olası sınıf ayrı gösterilir (kullanıcı kararı).** Örnek: "Karar: Melanom (tarama
    eşiği aşıldı)" ve altında "En olası sınıf: nevüs %52". Figma 17:30'daki örnekte risk **Orta değil Yüksek** olmalı
    (karar mel).
-3. **akiec adı:** HAM10000'de akiec = aktinik keratoz **ve** Bowen hastalığı. Tabloda "Aktinik keratoz / Bowen" önerilir.
-4. **Risk skalasındaki renk:** 17:723'te "Düşük" aktif parça `--vurgu` (bej), noktalar ise yeşil. Aktif parça risk rengini
-   (`--risk-dusuk`) kullanır.
-5. **Sınıf olasılıkları tablosu** Figma'da 5 satır gösteriyor; uygulamada 7 sınıfın hepsi (df ve vasc dahil) gösterilir.
-6. **PDF rapor:** kayıtlar tarayıcıda olduğu için PDF tarayıcıda da üretilebilir (sunucuya veri gitmez). W3'teki
-   "rapor uç noktası" yerine bu öneri.
+3. ✅ **akiec adı:** "Aktinik keratoz / Bowen" (HAM10000'de akiec ikisini kapsar).
+4. ✅ **Risk skalası:** aktif parça risk rengini alır (`--risk-dusuk` / `--risk-orta` / `--risk-yuksek`), diğerleri %30 saydam.
+5. ✅ **Sınıf olasılıkları tablosu:** 7 sınıfın hepsi (Figma 5 satır gösteriyor).
+6. ✅ **PDF rapor tarayıcıda üretilir** (kayıt tarayıcıda, sunucuya veri gitmez); backend'de rapor uç noktası yok.
+7. ✅ **Grad-CAM sınıfa göre:** iki modun kararı için ayrı harita (aynıysa tek). Görüntünün üstünde "Grad-CAM: <sınıf>
+   için" etiketi. Model hakkında kartına not: "Grad-CAM yalnızca seed 42 modelinden üretilir; olasılıklar iki modelin
+   ortalamasıdır."
