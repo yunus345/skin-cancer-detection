@@ -215,3 +215,84 @@
   font-weight: 500;
   white-space: nowrap;
 }
+
+/* Anahtar (toggle) 46 × 28: gerçek checkbox, yalnızca görünüşü değişir (klavye ve ekran okuyucu çalışır). */
+.switch {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 46px;
+  height: 28px;
+}
+.switch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.switchTrack {
+  position: absolute;
+  inset: 0;
+  background: var(--acik);
+  pointer-events: none;
+}
+.switchKnob {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%; /* Figma'da topuz yuvarlak */
+  background: var(--beyaz);
+  box-shadow: 0 1px 2px rgba(26, 23, 13, 0.2);
+  pointer-events: none;
+}
+.switch input:checked ~ .switchTrack {
+  background: var(--metin);
+}
+.switch input:checked ~ .switchKnob {
+  left: 22px;
+}
+.switch input:focus-visible ~ .switchTrack {
+  outline: 2px solid var(--metin);
+  outline-offset: 2px;
+}
+
+/* Kaydırıcı 180 px, 6 px ray: gerçek range input */
+.slider {
+  width: 180px;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+.slider::-webkit-slider-runnable-track {
+  height: 6px;
+  background: linear-gradient(to right, var(--metin) var(--dolu), var(--acik) var(--dolu));
+}
+.slider::-moz-range-track {
+  height: 6px;
+  background: var(--acik);
+}
+.slider::-moz-range-progress {
+  height: 6px;
+  background: var(--metin);
+}
+.slider::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border: 2px solid var(--metin);
+  border-radius: 50%;
+  background: var(--beyaz);
+  appearance: none;
+}
+.slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--metin);
+  border-radius: 50%;
+  background: var(--beyaz);
+}

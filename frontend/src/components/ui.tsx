@@ -134,3 +134,30 @@ export function ModelBadge({ ok, text }: { ok: boolean | null; text: string }) {
     </span>
   );
 }
+
+export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <span className={s.switch}>
+      <input type="checkbox" role="switch" aria-label={label} checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span className={s.switchTrack} />
+      <span className={s.switchKnob} />
+    </span>
+  );
+}
+
+/** 0-1 arası değer; ray dolu kısmı CSS değişkeniyle çizilir. */
+export function Slider({ value, onChange, label, step = 0.05 }: { value: number; onChange: (v: number) => void; label: string; step?: number }) {
+  return (
+    <input
+      type="range"
+      className={s.slider}
+      min={0}
+      max={1}
+      step={step}
+      value={value}
+      aria-label={label}
+      onChange={(e) => onChange(Number(e.target.value))}
+      style={{ '--dolu': `${value * 100}%` } as React.CSSProperties}
+    />
+  );
+}

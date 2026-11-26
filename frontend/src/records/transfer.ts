@@ -21,17 +21,32 @@ const toDataUrl = (blob: Blob) =>
 
 const fromDataUrl = async (url: string) => (await fetch(url)).blob();
 
-/** Bütün kayıtları tek bir JSON dosyası olarak indirir. */
-export async function exportRecords(): Promise<number> {
+/**
+ * Bütün kayıtları tek bir JSON dosyası olarak indirir.
+ * anonymize: hasta adı yerine kayıt numarası yazılır ("Kayıt #0003"), dosya adı boşaltılır (adı ele verebilir).
+ * Görüntüler zaten EXIF'siz (kaydederken canvas'tan yeniden çizildi, records/images.ts).
+ */
+export async function exportRecords({ anonymize = false } = {}): Promise<number> {
   const records = await listRecords();
   const serialized: Serialized[] = await Promise.all(
-    records.map(async (r) => ({ ...r, image: await toDataUrl(r.image), thumbnail: await toDataUrl(r.thumbnail) })),
+    records.map(async (r) => {
+      const label = `Kayıt #${String(r.number).padStart(4, '0')}`;
+      const who = anonymize ? { patient_name: label, patient_key: patientKey(label), file_name: '' } : {};
+      return { ...r, ...who, image: await toDataUrl(r.image), thumbnail: await toDataUrl(r.thumbnail) };
+    }),
   );
-  const file = { format: FORMAT, version: VERSION, exported_at: new Date().toISOString(), count: serialized.length, records: serialized };
+  const file = {
+    format: FORMAT,
+    version: VERSION,
+    exported_at: new Date().toISOString(),
+    anonymized: anonymize,
+    count: serialized.length,
+    records: serialized,
+  };
   const blob = new Blob([JSON.stringify(file)], { type: 'application/json' });
   const a = Object.assign(document.createElement('a'), {
     href: URL.createObjectURL(blob),
-    download: `hasta-kayitlari-${new Date().toISOString().slice(0, 10)}.json`,
+    download: `hasta-kayitlari${anonymize ? '-isimsiz' : ''}-${new Date().toISOString().slice(0, 10)}.json`,
   });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);

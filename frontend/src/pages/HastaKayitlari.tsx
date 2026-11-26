@@ -49,12 +49,17 @@ function DataPanel({ count }: { count: number }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [anonymize, setAnonymize] = useState(false);
 
   const doExport = async () => {
     setBusy(true);
     try {
-      const n = await exportRecords();
-      setMessage({ text: `${n} kayıt dışa aktarıldı. Dosya hasta adları ve görüntüler içerir; güvenli saklayın.` });
+      const n = await exportRecords({ anonymize });
+      setMessage({
+        text: anonymize
+          ? `${n} kayıt isimsiz dışa aktarıldı (ad yerine kayıt numarası). Dosya görüntüleri içerir; güvenli saklayın.`
+          : `${n} kayıt dışa aktarıldı. Dosya hasta adları ve görüntüler içerir; güvenli saklayın.`,
+      });
     } catch {
       setMessage({ text: 'Dışa aktarma yapılamadı.', error: true });
     } finally {
@@ -76,6 +81,10 @@ function DataPanel({ count }: { count: number }) {
   return (
     <Panel title="Bu tarayıcıdaki kayıtlar" subtitle={`${count} kayıt`}>
       <p className={s.dataNote}>Kayıtlar yalnızca bu tarayıcıda saklanır. Başka bir bilgisayara taşımak için dışa aktarıp orada içe aktarın.</p>
+      <label className={s.anonymize}>
+        <input type="checkbox" checked={anonymize} onChange={(e) => setAnonymize(e.target.checked)} />
+        İsimleri çıkar (ad yerine kayıt numarası)
+      </label>
       <div className={s.dataButtons}>
         <Button variant="acik" onClick={doExport} disabled={busy || count === 0}>
           Dışa aktar

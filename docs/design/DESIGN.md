@@ -13,6 +13,11 @@ Frontend bu belgeye göre yazılır. Figma'ya tekrar bakmak gerekmesin diye öl�
   anahtarları yalnızca teknik ad, ekranda görünmez.)
 - **Demo hekim profili (2026-11-26):** "Dr. Ayşe Demir / AD" yerine **"Dr. Y. Emre Özkan"**, avatar **"YÖ"**, alt yazı
   "Demo hesabı". Mock veriler ve PDF şablonu da bu adı kullanır (`frontend/src/demo.ts` → `DOCTOR`).
+- **Hasta adı gösterimi (2026-11-26):** her kelimenin baş harfi büyük, Türkçe kurala göre (`toLocaleUpperCase('tr-TR')`,
+  "i" → "İ"). Kayıtta hekimin yazdığı hal değişmez.
+- **Ayarlar:** "Asistan" ve "Gizlilik ve veri" bölümleri bilgi satırları içerir (Figma'da yalnızca "Analiz varsayılanları"
+  çizili); Gizlilik kartında "API anahtarı sunucuda" maddesi yerine "Görüntüler EXIF'ten arındırılır" (v1'de LLM yok).
+- **Hasta Kayıtları:** "Bu tarayıcıdaki kayıtlar" paneli (JSON dışa/içe aktarma, "İsimleri çıkar" seçeneği) eklendi.
 - Giriş ekranı demo (buton "Demo girişi", alanlar isteğe bağlı), Ayarlar'da oturum zaman aşımı yok, akiec adı, risk
   skalası renkleri, 7 sınıflık tablo, karar ile en olası sınıfın ayrı gösterimi: ayrıntılar aşağıda ve "Adım 2" bölümünde.
 

@@ -1,0 +1,234 @@
+/* Ayarlar (Figma 17:1045). */
+
+.menu {
+  flex: 1;
+}
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 8px 10px 8px 8px;
+  text-align: left;
+}
+.menuItem[aria-current='true'] {
+  background: var(--beyaz);
+  box-shadow: var(--golge-satir);
+}
+.menuIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  background: var(--beyaz);
+}
+.menuItem[aria-current='true'] .menuIcon {
+  background: var(--metin);
+}
+.menuItem[aria-current='true'] .menuIcon img {
+  filter: brightness(0) invert(1); /* ikonun rengi ne olursa olsun siyah kutuda tam beyaz */
+}
+.menuText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.menuTitle {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.menuSub {
+  font-size: 12.5px;
+  color: var(--metin-2);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px;
+  background: var(--kart);
+}
+.headIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 58px;
+  height: 58px;
+  background: var(--metin);
+}
+.headIcon img {
+  filter: brightness(0) invert(1);
+}
+.headText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 200px;
+}
+.headTitleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.headTitle {
+  font-size: 23px;
+  font-weight: 500;
+  letter-spacing: -0.69px;
+}
+.headSub {
+  font-size: 13.5px;
+  color: var(--metin-2);
+}
+.headActions {
+  display: flex;
+  gap: 8px;
+}
+
+.list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--kart);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px 14px 18px;
+  background: var(--beyaz);
+}
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.rowTitle {
+  font-size: 15px;
+  font-weight: 500;
+}
+.rowSub {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--metin-2);
+}
+.rowValue {
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: right;
+}
+
+/* Sağ: Model hakkında (koyu kart) */
+.model {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  background: var(--menu);
+  color: var(--beyaz);
+}
+.modelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.modelTitleWrap {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.modelIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: var(--beyaz);
+}
+.modelTitle {
+  font-size: 16px;
+  font-weight: 500;
+}
+.modelSub {
+  font-size: 12px;
+  color: var(--koyu-metin-2);
+}
+.modelText {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #c9c7c1;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.metricBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  background: var(--koyu-kart);
+}
+.metricValue {
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.84px;
+}
+.metricLabel {
+  font-size: 11.5px;
+  color: var(--koyu-metin-2);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.link {
+  font-size: 12px;
+  color: var(--koyu-metin-3);
+  word-break: break-all;
+}
+
+.privacy {
+  gap: 9px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+}
+.checkIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  background: var(--vurgu);
+}
+.checkIcon img {
+  filter: brightness(0); /* bej kutuda siyah tik */
+}
+
+@media (max-width: 640px) {
+  .row {
+    flex-wrap: wrap;
+  }
+  .headActions {
+    width: 100%;
+  }
+}

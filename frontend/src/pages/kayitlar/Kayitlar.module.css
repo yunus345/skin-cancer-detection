@@ -49,6 +49,18 @@
   line-height: 1.45;
   color: var(--metin-2);
 }
+.anonymize {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 0 4px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.anonymize input {
+  accent-color: var(--metin);
+}
 .dataButtons {
   display: grid;
   grid-template-columns: 1fr 1fr;

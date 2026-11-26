@@ -242,6 +242,15 @@ type RecordEntry = {
 
 Kaydettikten sonra hekim ABCDE işaretlemesini değiştirirse kayıt güncellenir. Sonuç (`result`) ve mod değişmez.
 
+**Dışa / içe aktarma (JSON, kayıtları başka bilgisayara taşımak için):**
+`{ format: "derma-analiz-kayitlar", version: 1, exported_at, anonymized, count, records: [...] }`. Görüntüler base64
+data URL. İçe aktarırken aynı `id` (uuid) varsa kayıt atlanır; eklenen kayıt bu tarayıcının sayacından yeni numara alır;
+biçimi bozuk kayıt alınmaz; türetilmiş alanlar (`patient_key`, `decision`, `risk`) dosyaya güvenilmeden yeniden
+hesaplanır. Ekranda eklenen / atlanan / bozuk sayısı gösterilir. **İsimsiz dışa aktarma** seçeneği: hasta adı yerine
+"Kayıt #0003", dosya adı boş.
+
+**EXIF:** kayıttaki görüntü ve küçük resim canvas'tan yeniden kodlanır; EXIF (konum, cihaz, tarih) taşınmaz (test edildi).
+
 **Ayarlar** `localStorage` anahtarı `derma-analiz:ayarlar`:
 
 ```ts
