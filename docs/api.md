@@ -89,7 +89,8 @@ Ayarlar > Model hakkında kartı ve sınıf tablosu için. Sayılar `baselines/f
   "metrics": {
     "external_test": { "set": "ISIC 2018, 1512 görüntü, eğitimde kullanılmadı",
                        "macro_f1": 0.795, "balanced_accuracy": 0.796, "macro_auc": 0.972,
-                       "mel_recall_normal": 0.737, "mel_recall_screening": 0.813 }
+                       "mel_recall_normal": 0.737, "mel_recall_screening": 0.813,
+                       "mel_precision_screening": 0.531 }
   }
 }
 ```
@@ -223,6 +224,7 @@ type RecordEntry = {
   number: number;          // ekranda "Kayıt #0142", tarayıcı içinde artan sayı
   patient_name: string;    // hekimin yazdığı ad soyad (demoda uydurma)
   patient_key: string;     // ad soyadın küçük harfe çevrilip boşlukları sadeleştirilmiş hali; hastaları gruplamak için
+  doctor: string;          // kaydı yapan demo hekim ("Dr. Y. Emre Özkan"); PDF şablonunda kullanılır
   created_at: string;      // ISO tarih
   mode: 'normal' | 'tarama';          // kaydedilirken seçili mod
   result: PredictResponse;            // /predict cevabı aynen (analysis_id dahil; analysis_id 30 dk sonra sunucuda geçersiz)
@@ -234,6 +236,11 @@ type RecordEntry = {
   file_name: string;
 };
 ```
+
+**`meta` deposu** (anahtar `key`): `{ key: "counter", value: <son kayıt numarası> }`. Yeni kaydın numarası, kayıtla
+**aynı transaction** içinde bu sayaçtan alınır; iki sekme aynı anda kaydetse de numaralar çakışmaz.
+
+Kaydettikten sonra hekim ABCDE işaretlemesini değiştirirse kayıt güncellenir. Sonuç (`result`) ve mod değişmez.
 
 **Ayarlar** `localStorage` anahtarı `derma-analiz:ayarlar`:
 

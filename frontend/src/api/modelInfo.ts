@@ -26,6 +26,7 @@ export const MODEL_INFO: ModelResponse = {
       macro_auc: 0.972,
       mel_recall_normal: 0.737,
       mel_recall_screening: 0.813,
+      mel_precision_screening: 0.531,
     },
   },
 };

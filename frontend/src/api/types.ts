@@ -25,6 +25,7 @@ export type ModelResponse = {
       macro_auc: number;
       mel_recall_normal: number;
       mel_recall_screening: number;
+      mel_precision_screening: number;
     };
   };
 };

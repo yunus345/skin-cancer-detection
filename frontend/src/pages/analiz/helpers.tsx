@@ -2,6 +2,7 @@
 
 import { useRef } from 'react';
 import type { PredictResponse } from '../../api';
+import type { Abcde } from '../../records/db';
 
 export type Status =
   | { kind: 'bos' }
@@ -33,5 +34,5 @@ export function useFilePickers(onFile: (f: File) => void) {
   return { inputs, openFile: () => fileRef.current?.click(), openCamera: () => cameraRef.current?.click() };
 }
 
-export type Abcde = { a: boolean; b: boolean; c: boolean; d: boolean; e: boolean };
+export type { Abcde };
 export const EMPTY_ABCDE: Abcde = { a: false, b: false, c: false, d: false, e: false };

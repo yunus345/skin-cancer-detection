@@ -5,8 +5,14 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Mode, type ModelResponse } from '../api';
 import { checkUpload } from '../api/upload';
 import { chipAnswer, CHIP_LABEL, CHIPS_EMPTY, CHIPS_RESULT, type ChipId } from '../assistant';
+import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
 import { Panel } from '../components/ui';
+import { DOCTOR } from '../demo';
+import { addRecord, patientKey, updateRecord, type RecordEntry } from '../records/db';
+import { downscale } from '../records/images';
+import { RecordRow } from '../records/RecordRow';
+import { recordNo, useRecords } from '../records/useRecords';
 import { useSettings } from '../settings';
 import s from './analiz/Analiz.module.css';
 import { EMPTY_ABCDE, useFilePickers, type Abcde, type Status } from './analiz/helpers';
@@ -25,6 +31,12 @@ export default function YeniAnaliz() {
   const [chat, setChat] = useState<Message[]>([]); // chip soruları ve cevapları (özet ayrı, moda göre değişir)
   const [abcde, setAbcde] = useState<Abcde>(EMPTY_ABCDE);
   const requestId = useRef(0); // eski bir isteğin cevabı yeni analizin üstüne yazılmasın
+  const [name, setName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<RecordEntry | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const { records } = useRecords();
+  const navigate = useNavigate();
 
   useEffect(() => {
     api.model().then(setInfo);
@@ -65,20 +77,63 @@ export default function YeniAnaliz() {
     }
     setFileError(null);
     setFile(f);
-    setChat([]);
-    setAbcde(EMPTY_ABCDE);
+    clearAnalysis();
     analyze(f);
   };
+
+  // Yeni bir analize geçerken önceki analize ait her şey (sohbet, ABCDE, kayıt durumu) sıfırlanır.
+  function clearAnalysis() {
+    setChat([]);
+    setAbcde(EMPTY_ABCDE);
+    setName('');
+    setSaved(null);
+    setSaveError(null);
+  }
 
   const reset = () => {
     requestId.current++;
     setStatus({ kind: 'bos' });
     setFile(null);
     setFileError(null);
-    setChat([]);
-    setAbcde(EMPTY_ABCDE);
+    clearAnalysis();
     setMode(settings.default_mode);
     setGradcamOn(settings.gradcam_on_start);
+  };
+
+  /** Hasta adıyla kaydet: kayıt yalnızca bu tarayıcıya (IndexedDB) yazılır. */
+  const save = async () => {
+    if (status.kind !== 'sonuc' || !file || saved || !name.trim()) return;
+    const { result } = status;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const [image, thumbnail] = await Promise.all([downscale(file, 768), downscale(file, 80, 0.8)]);
+      const record = await addRecord({
+        patient_name: name.trim().replace(/\s+/g, ' '),
+        patient_key: patientKey(name),
+        doctor: DOCTOR.name,
+        created_at: new Date().toISOString(),
+        mode,
+        result,
+        decision: result.modes[mode].decision,
+        risk: result.modes[mode].risk,
+        abcde,
+        image,
+        thumbnail,
+        file_name: file.name,
+      });
+      setSaved(record);
+    } catch (e) {
+      setSaveError(`Kayıt yapılamadı: ${e instanceof Error ? e.message : 'bilinmeyen hata'}. Tarayıcı depolaması kapalı olabilir.`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Kaydettikten sonra ABCDE işaretlemesi değişirse kayıt da güncellenir (hekimin değerlendirmesi kayıtla saklanır).
+  const changeAbcde = (v: Abcde) => {
+    setAbcde(v);
+    if (saved) updateRecord(saved.id, { abcde: v }).catch(() => setSaveError('ABCDE değişikliği kayda yazılamadı.'));
   };
 
   const pickers = useFilePickers(onFile);
@@ -103,11 +158,28 @@ export default function YeniAnaliz() {
   }, []);
   const result = status.kind === 'sonuc' ? status.result : null;
 
+  // Geliştirmede ?onizleme&hasta=Ad: sonuç gelince otomatik kaydeder (kayıtlı durumun ekran görüntüsü için).
+  const devPatient = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('hasta') : null;
+  useEffect(() => {
+    if (devPatient && result && !saved && !saving) {
+      if (name !== devPatient) setName(devPatient);
+      else save();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca geliştirme kolaylığı
+  }, [devPatient, result, name, saved, saving]);
+
   if (!info) return null; // /model cevabı gelene kadar (mock'ta ~150 ms)
 
   const onChip = (id: ChipId) => {
     setChat((c) => [...c, { role: 'user', text: CHIP_LABEL[id] }, { role: 'bot', text: chipAnswer(id, info, result) }]);
   };
+
+  // Sol sütun listeleri tarayıcıdaki kayıtlardan.
+  const todayStr = new Date().toDateString();
+  const today = records.filter((r) => new Date(r.created_at).toDateString() === todayStr);
+  const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+  const highRisk = records.filter((r) => r.risk === 'yuksek' && new Date(r.created_at).getTime() >= weekAgo);
+  const open = (r: RecordEntry) => navigate(`/kayitlar?kayit=${r.id}`); // Hasta Kayıtları ekranı adım 3d'de
 
   // Özet her zaman seçili modun özeti: mod değişince ilk mesaj da değişir.
   const messages: Message[] = result && settings.auto_summary ? [{ role: 'bot', text: result.modes[mode].summary }, ...chat] : chat;
@@ -118,19 +190,33 @@ export default function YeniAnaliz() {
       <AppShell
         left={
           <>
-            {/* Son analizler ve yüksek riskli kayıtlar adım 3c-2'de IndexedDB'den dolacak. */}
-            <Panel title="Son analizler" subtitle="Bu tarayıcıda">
-              <p className={s.emptyList}>Henüz kayıt yok. Bir analizi hasta adıyla kaydedince burada görünür.</p>
+            <Panel title="Son analizler" subtitle={today.length ? `Bugün ${today.length} kayıt` : 'Bugün kayıt yok'}>
+              {today.length === 0 ? (
+                <p className={s.emptyList}>Bir analizi hasta adıyla kaydedince burada görünür.</p>
+              ) : (
+                today.slice(0, 4).map((r) => <RecordRow key={r.id} record={r} info={info} current={r.id === saved?.id} onClick={() => open(r)} />)
+              )}
             </Panel>
             <Panel title="Yüksek riskli kayıtlar" subtitle="Son 7 gün">
-              <p className={s.emptyList}>Kayıt yok.</p>
+              {highRisk.length === 0 ? (
+                <p className={s.emptyList}>Kayıt yok.</p>
+              ) : (
+                highRisk.slice(0, 4).map((r) => <RecordRow key={r.id} record={r} info={info} showDate onClick={() => open(r)} />)
+              )}
             </Panel>
-            <Checklist value={abcde} onChange={setAbcde} />
+            <Checklist value={abcde} onChange={changeAbcde} />
           </>
         }
         middle={
           <>
-            <AnalysisHeader status={status} photoUrl={photoUrl} onOpenFile={pickers.openFile} onOpenCamera={pickers.openCamera} onNew={reset} />
+            <AnalysisHeader
+              status={status}
+              photoUrl={photoUrl}
+              onOpenFile={pickers.openFile}
+              onOpenCamera={pickers.openCamera}
+              onNew={reset}
+              save={{ name, onName: setName, onSave: save, saving, savedNo: saved ? recordNo(saved.number) : null, error: saveError }}
+            />
             <ImageArea
               status={status}
               photoUrl={photoUrl}

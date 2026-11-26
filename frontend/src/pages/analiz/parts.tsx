@@ -13,20 +13,33 @@ const TYPE_RISK: Record<string, Risk> = { iyi: 'dusuk', oncul: 'orta', kotu: 'yu
 
 /* ---------------- Başlık kartı ---------------- */
 
-export function AnalysisHeader({ status, photoUrl, onOpenFile, onOpenCamera, onNew }: {
+export function AnalysisHeader({ status, photoUrl, onOpenFile, onOpenCamera, onNew, save }: {
   status: Status;
   photoUrl: string | null;
   onOpenFile: () => void;
   onOpenCamera: () => void;
   onNew: () => void;
+  save: {
+    name: string;
+    onName: (v: string) => void;
+    onSave: () => void;
+    saving: boolean;
+    savedNo: string | null; // kaydedildiyse "#0001"
+    error: string | null;
+  };
 }) {
   const result = status.kind === 'sonuc' ? status.result : null;
-  const tag = {
-    bos: <Tag>Fotoğraf bekleniyor</Tag>,
-    yukleniyor: <Tag>Analiz ediliyor</Tag>,
-    sonuc: <Tag tone="vurgu">Tamamlandı</Tag>,
-    hata: <Tag tone="uyari">Analiz yapılamadı</Tag>,
-  }[status.kind];
+  const tag = save.savedNo ? (
+    <Tag tone="vurgu">Kaydedildi</Tag>
+  ) : (
+    {
+      bos: <Tag>Fotoğraf bekleniyor</Tag>,
+      yukleniyor: <Tag>Analiz ediliyor</Tag>,
+      sonuc: <Tag tone="uyari">Kaydedilmedi</Tag>,
+      hata: <Tag tone="uyari">Analiz yapılamadı</Tag>,
+    }[status.kind]
+  );
+  const canSave = !!save.name.trim() && !save.saving && !save.savedNo;
 
   return (
     <section className={s.header}>
@@ -35,7 +48,7 @@ export function AnalysisHeader({ status, photoUrl, onOpenFile, onOpenCamera, onN
       </span>
       <div className={s.headerText}>
         <div className={s.headerTitleRow}>
-          <h1 className={s.headerTitle}>{result ? 'Analiz sonucu' : 'Yeni analiz'}</h1>
+          <h1 className={s.headerTitle}>{save.savedNo ? `Kayıt ${save.savedNo}` : result ? 'Analiz sonucu' : 'Yeni analiz'}</h1>
           {tag}
         </div>
         <div className={s.dateRow}>
@@ -51,9 +64,20 @@ export function AnalysisHeader({ status, photoUrl, onOpenFile, onOpenCamera, onN
       <div className={s.headerActions}>
         {result ? (
           <>
-            {/* Hasta adıyla kaydetme adım 3c-2'de (IndexedDB) bağlanacak. */}
-            <input className={s.nameInput} placeholder="Hasta adı soyadı" aria-label="Hasta adı soyadı" disabled />
-            <Button disabled title="Kaydetme bir sonraki adımda bağlanacak">Kaydet</Button>
+            {/* Kayıt yalnızca bu tarayıcıda (IndexedDB). Demoda gerçek hasta adı girilmemeli. */}
+            <input
+              className={s.nameInput}
+              placeholder="Hasta adı soyadı"
+              aria-label="Hasta adı soyadı"
+              value={save.name}
+              maxLength={80}
+              disabled={!!save.savedNo}
+              onChange={(e) => save.onName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && canSave && save.onSave()}
+            />
+            <Button disabled={!canSave} onClick={save.onSave}>
+              {save.savedNo ? 'Kaydedildi' : 'Kaydet'}
+            </Button>
             <IconButton icon="plus-koyu" label="Yeni analiz" variant="acik" onClick={onNew} />
           </>
         ) : (
@@ -63,6 +87,11 @@ export function AnalysisHeader({ status, photoUrl, onOpenFile, onOpenCamera, onN
           </>
         )}
       </div>
+      {save.error && (
+        <p className={s.saveError} role="alert">
+          {save.error}
+        </p>
+      )}
     </section>
   );
 }
@@ -293,6 +322,12 @@ export function MetricCards({ result, mode, info }: { result: PredictResponse | 
             <span key={r} className={risk ? `${s[r]} ${r === risk ? s.on : ''}` : ''} />
           ))}
         </div>
+        {result && result.modes[mode].decision_reason === 'tarama_esigi_asildi' && (
+          <p className={s.screenNote}>
+            Tarama modu: melanom olasılığı eşiğin üstünde olduğu için inceleme önerilir. Bu kesin tanı değildir; dış testte bu
+            uyarıların yaklaşık yarısı (%{Math.round((1 - info.metrics.external_test.mel_precision_screening) * 100)}) yanlış alarm çıktı.
+          </p>
+        )}
         <p className={s.caption}>
           {result
             ? 'Düşük · Orta · Yüksek. Risk, modelin kararından ve iki sabit eşikten türetilir: kötü huylu karar → Yüksek; öncül ya da emin olunmayan iyi huylu karar → Orta; emin olunan iyi huylu karar → Düşük. Model risk skoru üretmez.'
