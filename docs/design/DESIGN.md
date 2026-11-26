@@ -1,0 +1,182 @@
+# Derma Analiz: tasarım belgesi (W0 kapanışı)
+
+Onaylı tasarım: Figma `SdfmOlYDzagXCLbz2aMwi3`, bölüm **"Arayüz v3 (onaylı)"** (node `17:1344`). "Eski sürüm (mavi)"
+sayfası kullanılmaz. Ekran görüntüleri (2026-11-26) `docs/design/figma/screens/`, ikonlar (SVG) `docs/design/figma/icons/`.
+Yerleşim fikri başka bir üründen ilham aldı; renkler, ikonlar, metinler bizim, dışarıdan görsel ya da logo alınmadı.
+
+Frontend bu belgeye göre yazılır. Figma'ya tekrar bakmak gerekmesin diye ölçüler buraya geçirildi.
+
+## Ekranlar
+
+| # | Ekran | Figma node | Görüntü |
+|---|---|---|---|
+| 1 | Giriş (demo) | `17:1247` | `screens/01_giris_17-1247.png` |
+| 2 | Yeni Analiz, boş | `17:390` | `screens/02_yeni_analiz_bos_17-390.png` |
+| 3 | Yeni Analiz, sonuç | `17:30` | `screens/03_yeni_analiz_sonuc_17-30.png` |
+| 4 | Hasta Kayıtları | `17:723` | `screens/04_hasta_kayitlari_17-723.png` |
+| 5 | Ayarlar | `17:1045` | `screens/05_ayarlar_17-1045.png` |
+| - | Bileşenler (buton, chip) | `17:21` | `screens/06_bilesenler_17-21.png` |
+| - | Tasarım notları | `17:1337` | `screens/07_tasarim_notlari_17-1337.png` |
+| 6 | Yükleniyor, hata (Figma'da yok) | - | Bu belgede tanımlandı, aşağıda |
+
+## Temel kurallar
+
+- **Font:** Geist (Regular 400, Medium 500, SemiBold 600). Açık lisanslı (OFL), npm paketi `geist` ile yerelde.
+- **Köşe yuvarlaklığı her yerde 0.** Menü, buton, form alanı, kart, etiket, küçük resim dahil.
+- **Gölge çok az:** yalnızca menü şeridi, açılır kartlar (sınıf kartı) ve yükleme alanı.
+- **Animasyon yok** (giriş ekranı dahil). Durum geçişleri anlık.
+- **Lezyon çizimi yok.** Fotoğraf alanları ve küçük resimler yer tutucudur, yüklenen gerçek fotoğraf gelir. Grad-CAM açılınca
+  ısı haritası fotoğrafın üstüne biner.
+- **Uydurma skor yok.** Ekranda yalnızca modelin gerçek çıktıları ve onlardan sabit bir kuralla türetilen değerler (risk
+  seviyesi, "emin değil") görünür. ABCDE kontrol listesi hekimin kendi işaretlemesidir, skor değildir.
+- **Demo:** isimler uydurmadır; gerçek hasta verisi yok. Kayıtlar yalnızca tarayıcıda (IndexedDB) saklanır.
+
+## Renkler (token adları frontend'de CSS değişkeni olur)
+
+| Token | Değer | Kullanım |
+|---|---|---|
+| `--zemin` | `#ECEBE6` | sayfa zemini |
+| `--kart` | `#F6F5F1` | panel / kart zemini, arama kutusu, profil |
+| `--beyaz` | `#FFFFFF` | iç kutular, form alanı, satır, chip |
+| `--metin` | `#141414` | ana metin, siyah buton |
+| `--metin-2` | `#77756F` | ikincil metin |
+| `--metin-3` | `#A3A19B` | soluk metin, yer tutucu, tablo başlığı |
+| `--cizgi` | `#E6E4DE` | tablo ayırıcı, küçük resim zemini |
+| `--vurgu` | `#D6CFC2` | avatar, "Tamamlandı" / "Emin" etiketi, ikon kutusu |
+| `--vurgu-metin` | `#4A4236` | vurgu zemini üstündeki yazı |
+| `--acik` | `#E9E7E1` | açık buton, nötr etiket, boş çubuk / skala |
+| `--menu` | `#161616` | üst menü şeridi, seçili satır, Model hakkında kartı |
+| `--menu-pasif` | `#D2D0CA` | menüde pasif sekme yazısı |
+| `--koyu-metin-2` | `#A9A7A1` | koyu zeminde ikincil yazı |
+| `--koyu-kart` | `#232323` | koyu kartın içindeki metrik kutuları |
+| `--risk-dusuk` | `#8FA876` | düşük risk noktası / skala |
+| `--risk-orta` | `#D4AE5C` | orta risk |
+| `--risk-yuksek` | `#D0584F` | yüksek risk |
+| `--melanom` | `#E8968A` | melanom olasılık çubuğu |
+| `--uyari-zemin` | `#FBE3D6` | "Emin değil", "Eşik aşıldı", "Kaydedilmedi" etiketi zemini |
+| `--uyari-metin` | `#B4541A` | aynı etiketlerin yazısı |
+
+Ek tonlar (Figma'dan): onay kutusu çerçevesi `#C9C6BE`, yükleme alanı kesikli çerçeve `#BDBAB2`, fotoğraf alanı çerçevesi
+`#D6D3CC`, pasif gönder butonu `#CFCCC5`, koyu etiket `#2E2E2E`, koyu zeminde metin `#C9C7C1` / `#8E8C86`.
+Skala ve çubuklarda pasif bölümler aynı rengin %30 saydamıdır (örn. `rgba(212,174,92,.3)`).
+
+Giriş ekranı sol paneli: `linear-gradient(124deg, #D0CBC0 0%, #E3E1DA 36%, #ECEBE6 71%)` ve iki bulanık yumuşak ışık
+(`icons/yumusak-isik-1.svg`, `-2.svg`), hareketsiz.
+
+## Yazı ölçüleri
+
+| Rol | Boyut / ağırlık | Not |
+|---|---|---|
+| Giriş başlığı | 58 px Medium, satır 1.04, harf aralığı −2.32 px | |
+| Form başlığı | 36 px Medium, −1.44 px | "Tekrar hoş geldiniz" |
+| Metrik değeri | 42 px Medium, satır 1.05, −1.68 px | "Orta", "%38" |
+| Sayfa başlığı | 23 px Medium, −0.69 px | "Analiz #0142" |
+| Logo yazısı | 21 px Medium, −0.63 px | "Derma Analiz" |
+| Panel başlığı | 17 px Medium, −0.17 px | "Son analizler" |
+| Menü sekmesi | 15 px (aktif Medium, pasif Regular) | |
+| Gövde / satır adı | 14–14.5 px | buton 14.5 px Medium |
+| İkincil satır | 12.5–13.5 px Regular | |
+| Etiket / tablo başlığı | 11.5 px | |
+
+## Yerleşim (masaüstü, tasarım genişliği 1440 px)
+
+- Sayfa: dolgu üst 22, yan 24, alt 24. Üst menü ile gövde arası 18.
+- **Üst menü:** solda logo (30 px ikon + yazı, 330 px alan); ortada siyah şerit (`--menu`, dolgu 5, sekmeler arası 2,
+  gölge `0 8px 20px rgba(26,23,13,.18)`), aktif sekme beyaz zemin + ikon + koyu yazı; sağda arama (220×48, `--kart`) ve
+  profil kutusu (avatar 38 px `--vurgu`).
+- **Gövde: üç sütun**, aralar 16: sol **290 px**, orta esnek, sağ **400 px**. Sütun içi kartlar arası 14.
+- Kart iç dolgusu 14–18; satırlar dolgu 7/10, küçük resim 40 px.
+- Görüntü alanı yüksekliği 540: üstte mod seçici + model rozeti, altında fotoğraf alanı (356×476) ve sağında üstüne
+  binen **sınıf kartı** (300 px, beyaz, gölge `0 14px 34px rgba(26,23,13,.14)`).
+- **Dar ekran (< 1100 px):** sütunlar alt alta (orta, sağ, sol sırasıyla), menü yatay kaydırılabilir. Telefonda
+  (< 640 px) görüntü alanı tam genişlik, sınıf kartı fotoğrafın altına iner.
+
+## Bileşenler
+
+| Bileşen | Ölçü / görünüm | Ekran |
+|---|---|---|
+| Buton/Siyah | yükseklik 46 (girişte 54), yan dolgu 22, `--metin` zemin, beyaz 14.5 px Medium | hepsi |
+| Buton/Açık | aynı ölçü, `--acik` zemin, koyu yazı | hepsi |
+| İkon butonu | 46×46 siyah ya da açık; 36×36 beyaz (asistan başlığı) | 2, 3, 4 |
+| Chip (öneri) | beyaz, dolgu 7/12, 13 px link ikonu + 12 px Medium | asistan |
+| Etiket | dolgu 3/9, 11.5 px Medium; türleri: nötr (`--acik`), vurgu (`--vurgu`), uyarı (`--uyari-*`) | hepsi |
+| Seçici (segment) | `--kart` zemin, dolgu 4; aktif öğe siyah + beyaz yazı | mod, tarih, Ayarlar |
+| Model rozeti | `--kart`, 8 px yeşil nokta + "Model hazır" / "ConvNeXt-T · v1" | 2, 3, 4 |
+| Liste satırı | küçük resim 40 + ad + alt satır + 8 px risk noktası; seçili satır beyaz + hafif gölge | 2, 3, 4 |
+| Yükleme alanı | beyaz %60, 1.5 px kesikli çerçeve, 64 px siyah ikon kutusu, iki buton | 2 |
+| Fotoğraf alanı | `--kart`, 1 px çerçeve; yüklenen fotoğraf + Grad-CAM katmanı | 3, 4 |
+| Sınıf kartı | ilk 3 sınıf; 1. satır siyah, diğerleri `--kart`; sıra kutusu 30 px; altta Grad-CAM / Orijinal | 3, 4 |
+| Risk kartı | 42 px değer, 3 parçalı skala (20 px yükseklik, ara 5), "Düşük · Orta · Yüksek" | 3, 4 |
+| Melanom kartı | 42 px yüzde, `--acik` çubuk üstünde `--melanom` dolgu, siyah 2×28 eşik çizgisi | 3, 4 |
+| Sınıf olasılıkları tablosu | Sınıf / Kod / Tür (nokta + iyi huylu / kötü huylu / öncül) / Olasılık; 7 sınıfın hepsi | 2, 3 |
+| Asistan paneli | başlık (44 px siyah ikon), mesaj balonları (asistan beyaz, hekim siyah), chip'ler, soru kutusu | 2, 3, 4 |
+| Hekim kontrol listesi | ABCDE, 17 px onay kutuları (seçili siyah + beyaz tik) | 2, 3 |
+| Kayıt geçmişi tablosu | Tarih / Sonuç / Risk / Mod | 4 |
+| Anahtar (toggle) | 46×28 | 5 |
+| Kaydırıcı | 180 px, 6 px ray | 5 |
+| Model hakkında kartı | `--menu` zemin, 4 metrik kutusu (`--koyu-kart`), eşik etiketleri | 5 |
+
+## Ekran notları ve kararlar
+
+**1. Giriş (demo).** Form görünür ama gerçek kimlik doğrulama yok. "Giriş yap" butonu **"Demo girişi"** olur ve doğrudan
+Yeni Analiz'e gider; e-posta ve şifre alanları kaldırılmaz ama zorunlu değildir. Alttaki "Güvenli bağlantı · 15 dk işlem
+yapılmazsa oturum kapanır" satırı **"Demo: gerçek hesap yok, veriler yalnızca bu tarayıcıda"** olur. "Şifremi unuttum"
+ve "Beni hatırla" kaldırılır.
+
+**2. Yeni Analiz, boş.** Sol: son analizler ve yüksek riskli kayıtlar (IndexedDB'den), hekim kontrol listesi. Orta:
+yükleme alanı ve "Nasıl çalışır?" 3 adım kartı. Yükleme alanı altında sabit uyarı: **"Yalnızca dermoskopi görüntüsü
+yükleyin. JPG veya PNG, en fazla 10 MB."** Dermoskopi algılayıcısı yok; yalnızca dosya türü ve boyutu kontrol edilir.
+Sağ: asistan "Henüz analiz yok", chip'ler "Model nasıl çalışır?" ve "Hangi görüntüler uygun?"; soru kutusu pasif.
+
+**3. Yeni Analiz, sonuç.** Başlıkta analiz numarası, tarih, **hasta adı alanı + Kaydet** (kayıt IndexedDB'ye gider).
+Sınıf kartı ilk 3 sınıfı ve "Emin değil" etiketini gösterir. Grad-CAM / Orijinal geçişi. Risk ve melanom kartları,
+asistan şablon özeti, 7 sınıflık tablo.
+
+**4. Hasta Kayıtları.** Sol: hasta listesi + risk filtresi (Tümü / Yüksek / Orta / Düşük). Orta: seçili hastanın kaydı;
+tarih seçici yalnızca hangi kaydın gösterildiğini değiştirir (fotoğraf karşılaştırma yok). Sağ: asistan (seçili kayıt
+hakkında) ve kayıt geçmişi tablosu. Panelin altında not: **"Kayıtlar yalnızca bu tarayıcıda saklanır."**
+
+**5. Ayarlar.** Analiz varsayılanları: varsayılan mod, Grad-CAM açık başlasın, Grad-CAM yoğunluğu, "emin değilim"
+uyarısı, asistan otomatik özet. **"Oturum zaman aşımı" satırı kaldırılır.** Sol menüde "Gizlilik ve veri" alt yazısı
+"Arşiv, oturum süresi" yerine "Tarayıcıdaki arşiv"; "Profil" alt yazısı "Ad, unvan" (şifre yok). Sağda Model hakkında
+(v1 sayıları) ve gizlilik maddeleri. Ayarlar da tarayıcıda (localStorage) saklanır.
+
+### Asistan v1 (LLM yok)
+
+- Analizden sonra **şablon özet**: cümle kalıpları sabit, sayılar doğrudan model çıktısından. Örnek: "En olası sınıf
+  melanositik nevüs (%52). Melanom olasılığı %38, tarama eşiğinin (%28) üzerinde. Risk: Orta. Model emin değil; hekim
+  incelemesi önerilir."
+- Chip'ler sabit cevap ya da sabit eylem tetikler: "Tarama modu ne değiştirir?" (sabit metin), "Benzer sınıflar" (ilk 3
+  sınıf), "Rapor taslağı" (PDF), "Model nasıl çalışır?", "Hangi görüntüler uygun?", "Grad-CAM'i yorumla" (Grad-CAM'in ne
+  olduğunu anlatan sabit metin; görüntüye özel yorum **yok**).
+- **"Soru yazın…" kutusu W6'ya kadar pasif** (gri, "Yakında: serbest soru" ipucu).
+- Figma'daki örnek sohbette asistan Grad-CAM için "sol üst kenardaki düzensiz koyu pigment" diyor. Bu, görüntüyü yorumlayan
+  bir model gerektirir; v1'de yapılmaz, örnek metin yalnızca görsel amaçlıdır.
+
+## Figma'da olmayan durumlar (aynı tasarım diliyle)
+
+| Durum | Görünüm |
+|---|---|
+| **Yükleniyor** | Fotoğraf alanında yüklenen fotoğraf soluk (%50 opaklık) görünür; ortasında `--kart` kutu: "Analiz ediliyor…" + ince, animasyonsuz 3 parçalı ilerleme (yükleme → model → Grad-CAM, biten parça siyah). Başlık etiketi "Analiz ediliyor" (nötr). Sınıf kartı, metrik kartları ve tablo "—" ile kalır. Butonlar pasif. |
+| **Hata: dosya** | Yükleme alanının altında uyarı etiketi zemininde satır: "Bu dosya yüklenemedi: yalnızca JPG veya PNG, en fazla 10 MB." Yükleme alanı boş durumda kalır. |
+| **Hata: sunucu** | Görüntü alanında `--kart` kutu, 46 px açık ikon kutusu, "Analiz yapılamadı" (15 px Medium), "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin." + Buton/Siyah "Tekrar dene". Model rozeti kırmızı nokta + "Model ulaşılamıyor". |
+| **Emin değil** | Sınıf kartında ve risk kartı yanında uyarı etiketi "Emin değil"; asistan özetinin son cümlesi "Model emin değil; hekim incelemesi önerilir." (Figma 17:30 bu durumu gösteriyor.) |
+| **Kayıt yok** | Hasta Kayıtları'nda listede "Henüz kayıt yok", ortada "Bir analizi hasta adıyla kaydedince burada görünür." |
+
+## Adım 2'de (W1, `docs/api.md`) karara bağlanacak açık konular
+
+1. ✅ **Risk seviyesi kuralı (kullanıcı kararı, 2026-11-26).** Yalnızca model çıktısı ve mevcut eşikler (tarama 0.28,
+   güven 0.85):
+   - **Yüksek:** karar kötü huylu (mel veya bcc). Tarama modunda mel ≥ 0.28 ise karar mel.
+   - **Orta:** karar akiec, ya da karar iyi huylu ama en yüksek olasılık < 0.85 (emin değil).
+   - **Düşük:** karar iyi huylu (nv, bkl, df, vasc) ve en yüksek olasılık ≥ 0.85.
+   Kural `docs/api.md`'de; risk kartının altında kısa açıklaması yazar.
+2. ✅ **Tarama modunda karar ile en olası sınıf ayrı gösterilir (kullanıcı kararı).** Örnek: "Karar: Melanom (tarama
+   eşiği aşıldı)" ve altında "En olası sınıf: nevüs %52". Figma 17:30'daki örnekte risk **Orta değil Yüksek** olmalı
+   (karar mel).
+3. **akiec adı:** HAM10000'de akiec = aktinik keratoz **ve** Bowen hastalığı. Tabloda "Aktinik keratoz / Bowen" önerilir.
+4. **Risk skalasındaki renk:** 17:723'te "Düşük" aktif parça `--vurgu` (bej), noktalar ise yeşil. Aktif parça risk rengini
+   (`--risk-dusuk`) kullanır.
+5. **Sınıf olasılıkları tablosu** Figma'da 5 satır gösteriyor; uygulamada 7 sınıfın hepsi (df ve vasc dahil) gösterilir.
+6. **PDF rapor:** kayıtlar tarayıcıda olduğu için PDF tarayıcıda da üretilebilir (sunucuya veri gitmez). W3'teki
+   "rapor uç noktası" yerine bu öneri.

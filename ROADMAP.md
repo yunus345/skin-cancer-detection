@@ -21,7 +21,7 @@
 | C3: Daha güçlü ön eğitim | **Atlandı** |
 | C4: Final v2 kararı | ✅ Bitti (seçenek B: 5 fold ensemble) |
 | C5: Tek ölçüm ve karşılaştırma | ✅ Bitti: **v1 kalıyor** (commit c9eee16) |
-| W: Web uygulaması | **Sıradaki** (önce A-kalan kontrolü, sonra W0 tasarım) |
+| W: Web uygulaması | W0 ✅ (Figma onaylı, `docs/design/DESIGN.md`); **sıradaki W1** (API sözleşmesi) |
 | R: Rapor | Bekliyor (**en son iş**) |
 
 ---
@@ -120,25 +120,26 @@ Bitti. Gürültü eşiği ve OOF tahminleri (9.029 görüntü) mevcut.
 > Kendi web sitesi: FastAPI backend + web frontend. Analiz ekranı ve asistan sohbeti aynı uygulamada.
 > **Temel ilke:** Teşhis/sınıflandırmayı her zaman CNN yapar. LLM sadece açıklar, teşhis koymaz.
 > **Kod yazmadan önce tasarım onaylanır (W0).**
+> **Kapsam güncellemesi (2026-11-26, kullanıcı kararı):** hekim fotoğraf yükler → analiz → hasta adıyla kaydeder → kayıt Hasta Kayıtları'nda arşivlenir. Kayıtlar **yalnızca tarayıcıda (IndexedDB)** saklanır; sunucuda hasta verisi ve veritabanı yok. Giriş ekranı **demo** (gerçek kimlik doğrulama yok). Randevu ve fotoğraf karşılaştırma yok. Demoda gerçek hasta verisi yok, isimler uydurma.
 
 ## W0. Tasarım (kod yok)
-- [ ] **İlham panosu:** 2–3 referans ekran, her biri için "neyi alıyoruz / neyi almıyoruz" cümlesi. Görüntüler `docs/design/refs/` (gitignore'da).
-- [ ] **Yerleşim kararı (referans: üç sütunlu analitik ekran):**
-  - Sol: örnek vakalar / son analizler (gerçek hasta listesi yok).
+- [x] **İlham panosu:** 2–3 referans ekran, her biri için "neyi alıyoruz / neyi almıyoruz" cümlesi. Görüntüler `docs/design/refs/` (gitignore'da). (Kullanıcı Figma'da yaptı; yalnızca yerleşim ilhamı, görsel/logo alınmadı. Repoya referans görseli eklenmedi.)
+- [x] **Yerleşim kararı (referans: üç sütunlu analitik ekran):** (Figma "Arayüz v3 (onaylı)": sol 290 px, orta esnek, sağ 400 px.)
+  - Sol: son analizler / hasta listesi (tarayıcıdaki kayıtlardan; demoda uydurma isimler).
   - Orta: lezyon görüntüsü + Grad-CAM, en olası 3 sınıf, metrik kartları (risk seviyesi, en olası sınıf, mod).
   - Sağ: asistan paneli, öneri butonlarıyla.
-- [ ] **Asistanın rolü (karar verildi):** Sonuç yorumlama asistanı. Modelin çıktısını açıklar, Grad-CAM'i yorumlar, kaynaklı dermoskopi kriterleri verir, rapor taslağı üretir. **Teşhis koymaz.** İş akışı işleri (hasta kaydı, not, hatırlatma, hasta listesi) **kapsam dışı**, veritabanında hasta verisi tutulmaz.
-- [ ] **Ekran akışı (karar verildi):**
+- [x] **Asistanın rolü (karar verildi):** Sonuç yorumlama asistanı. Modelin çıktısını açıklar, Grad-CAM'i yorumlar, kaynaklı dermoskopi kriterleri verir, rapor taslağı üretir. **Teşhis koymaz.** ~~İş akışı işleri (hasta kaydı, not, hatırlatma, hasta listesi) kapsam dışı, veritabanında hasta verisi tutulmaz.~~ **Güncelleme (2026-11-26):** hasta adıyla kayıt ve hasta listesi kapsama girdi, ama kayıtlar yalnızca tarayıcıda (IndexedDB); sunucuda veritabanı yok. Not, hatırlatma, randevu kapsam dışı.
+- [x] **Ekran akışı (karar verildi):**
   1. Doktor görüntüyü yükler → CNN sonucu üretir → kartlar, olasılıklar ve Grad-CAM anında dolar.
   2. Asistan panelinde **şablonla üretilmiş** özet mesajı çıkar (LLM değil; sayılar doğrudan CNN çıktısından yerleştirilir).
   3. Altında öneri butonları: "Tarama modunda göster", "Grad-CAM'i aç/kapat", "Rapor taslağı oluştur", "Model ne kadar başarılı?" (W6'da ek olarak "Ayrıntılı açıklama iste").
   4. LLM sadece doktor soru sorduğunda veya "Ayrıntılı açıklama iste"ye bastığında çalışır.
-- [ ] **Mockup** onaylanır. (Taslak: Design kanvası, "Taslak 2 · analiz + asistan".)
-- [ ] **Tasarım kuralları:** renk paleti, yazı tipi, boşluklar, köşe yuvarlaklığı.
-- [ ] **Bileşen listesi:** yükleme alanı, risk kartı, olasılık çubukları, Grad-CAM görüntüleyici (yoğunluk ayarlı), mod seçici, asistan paneli, öneri butonları.
-- [ ] **Durumlar:** boş, yükleniyor, hata, "emin değilim", "dermoskopi görüntüsü değil".
-- [ ] **Uydurma tek bir skor yok:** sadece modelin gerçek çıktıları (olasılıklar, risk seviyesi) gösterilir.
-- [ ] Birebir kopya yok: yerleşim ve fikirler alınır, renkler/ikonlar/görseller kendimize ait.
+- [x] **Mockup** onaylanır. (Figma `SdfmOlYDzagXCLbz2aMwi3`, "Arayüz v3 (onaylı)", node `17:1344`; ekranlar ve node ID'leri `docs/design/DESIGN.md`.)
+- [x] **Tasarım kuralları:** renk paleti, yazı tipi, boşluklar, köşe yuvarlaklığı. (Geist, köşe 0, renk token'ları: `docs/design/DESIGN.md`.)
+- [x] **Bileşen listesi:** yükleme alanı, risk kartı, olasılık çubukları, Grad-CAM görüntüleyici (yoğunluk ayarlı), mod seçici, asistan paneli, öneri butonları. (`docs/design/DESIGN.md`)
+- [x] **Durumlar:** boş, yükleniyor, hata, "emin değilim". (Yükleniyor/hata Figma'da yok, `DESIGN.md`'de aynı dille tanımlandı.) ~~"dermoskopi görüntüsü değil"~~: algılayıcımız yok, varmış gibi gösterilmez; yalnızca dosya türü/boyutu kontrolü ve "yalnızca dermoskopi görüntüsü yükleyin" uyarısı.
+- [x] **Uydurma tek bir skor yok:** sadece modelin gerçek çıktıları (olasılıklar, risk seviyesi) gösterilir. (Risk seviyesinin kuralı W1'de yazılır. ABCDE listesi hekimin işaretlemesi, skor değil; kayıtla saklanır.)
+- [x] Birebir kopya yok: yerleşim ve fikirler alınır, renkler/ikonlar/görseller kendimize ait. (Kullanıcı teyit etti, 2026-11-26.)
 
 ## W1. API sözleşmesi
 - [ ] `POST /predict` girdisi (görüntü + mod) ve çıktısı (`analysis_id`, sınıflar, olasılıklar, risk, emin değilim bayrağı, Grad-CAM, model sürümü, şablon özet metni) JSON şeması olarak `docs/api.md`'ye yazılır.
@@ -156,20 +157,22 @@ Bitti. Gürültü eşiği ve OOF tahminleri (9.029 görüntü) mevcut.
 - [ ] Grad-CAM (ensemble ise: tek model mi, ortalama mı, kararı yazılır).
 - [ ] "Emin değilim" kuralı: en yüksek olasılık eşiğin altındaysa uyarı. Eşik val/OOF'ta belirlenir.
 - [ ] Şablon özet metni backend'de üretilir (sabit cümle + CNN sayıları).
-- [ ] Analiz sonuçları `analysis_id` ile **bellekte** kısa süre tutulur (ör. 30 dk), sonra silinir. Veritabanı yok.
+- [ ] Analiz sonuçları `analysis_id` ile **bellekte** kısa süre tutulur (ör. 30 dk), sonra silinir. Veritabanı yok. (Hasta kayıtları sunucuya hiç gelmez; tarayıcıda IndexedDB.)
 - [ ] Rapor taslağı uç noktası (PDF): mevcut analizden üretilir, hiçbir şey kaydedilmez.
 - [ ] Gizlilik: görüntüler **diske kaydedilmez**, işlenip bellekten silinir; EXIF temizlenir; HTTPS.
 - [ ] Basit güvenlik: dosya boyutu/türü kontrolü, CORS sadece kendi frontend adresine açık, istek sınırı (rate limit).
 - [ ] Tahmin süresi ölçülür (ensemble CPU'da yavaşsa raporlanır).
 
 ## W4. Frontend
-- [ ] Teknoloji: [React / Next.js — kullanıcı onaylar].
+- [x] Teknoloji: React + Vite + TypeScript (kullanıcı onayı, 2026-11-26). Statik derleme; backend ayrı.
 - [ ] W0'daki mockup ve tasarım kurallarına göre.
 - [ ] Sabit uyarılar: "Araştırma amaçlıdır, tanı aracı değildir. Gerçek hasta görüntüsü yüklemeyin."
 - [ ] Model sürümü ve test metrikleri "Model hakkında" bölümünde.
 - [ ] Telefon genişliğinde de kullanılabilir (sütunlar alt alta).
 - [ ] **Yerleşim (mockup'a göre):** sol sütun örnek vakalar + oturum bilgisi; orta sütun analiz başlığı, görüntü + Grad-CAM, en olası 3 sınıf paneli, metrik kartları (risk seviyesi, melanom olasılığı + eşik çizgisi, modelin kararlılığı); sağ sütun asistan paneli + model performans tablosu.
-- [ ] **Asistan v1 (LLM'siz):** şablon özet mesajı + öneri butonları. Butonlar sabit cevaplar ve sabit eylemler (mod değiştir, Grad-CAM aç/kapat, rapor taslağı) tetikler. Serbest metin kutusu yok.
+- [ ] **Asistan v1 (LLM'siz):** şablon özet mesajı + öneri butonları. Butonlar sabit cevaplar ve sabit eylemler (mod değiştir, Grad-CAM aç/kapat, rapor taslağı) tetikler. Serbest metin kutusu yok. ("Soru yazın…" kutusu tasarımda var, W6'ya kadar pasif.)
+- [ ] **Hasta kayıtları:** analiz + hasta adı + ABCDE işaretlemesi + küçük resim IndexedDB'de; Hasta Kayıtları'nda "Kayıtlar yalnızca bu tarayıcıda saklanır." notu.
+- [ ] **Giriş:** "Demo girişi" doğrudan Yeni Analiz'e gider, gerçek kimlik doğrulama yok. Ayarlar'da "Oturum zaman aşımı" yok.
 
 ## W5. Canlıya alma
 - [ ] **İlk iş: barındırma seçeneklerini güncel olarak kontrol et.** Temmuz 2026'dan beri kullanıcı raporlarına göre Hugging Face'te Gradio ve Docker Space'ler ücretsiz CPU'da PRO istiyor (17 Kasım'da Gradio Space HTTP 402 verdi). Sadece statik Space'ler ücretsiz.
