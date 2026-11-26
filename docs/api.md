@@ -1,0 +1,262 @@
+# Derma Analiz API sözleşmesi (W1 taslağı)
+
+Frontend (React + Vite) ve backend (FastAPI) bu belgeye göre birbirinden bağımsız geliştirilir. Frontend, backend
+hazır olana kadar buradaki örnek cevaplarla çalışan sahte (mock) bir istemci kullanır; gerçek API'ye geçiş yalnızca
+temel adresi (`VITE_API_URL`) değiştirmekle olur.
+
+## İlkeler
+
+- **Teşhisi/sınıflandırmayı her zaman CNN yapar.** Ekrandaki her sayı bu API'nin cevabından gelir; frontend hiçbir
+  olasılığı yeniden hesaplamaz ya da uydurmaz. Risk seviyesi ve "emin değil" bayrağı backend'de, aşağıdaki sabit
+  kurallarla üretilir.
+- **Sunucu durumsuzdur, hasta verisi tutmaz.** Görüntü diske yazılmaz, işlenip bellekten silinir; EXIF temizlenir.
+  Analiz sonucu yalnızca `/chat` (W6) için `analysis_id` ile bellekte 30 dk tutulur, sonra silinir. Veritabanı yok.
+- **Hasta kayıtları sunucuya hiç gelmez.** Hasta adı, ABCDE işaretlemesi ve arşiv tarayıcıda (IndexedDB) tutulur
+  (aşağıda "İstemci tarafı kayıt şeması").
+- Gizli bilgi (ör. W6'daki LLM API anahtarı) yalnızca backend'de durur, frontend'e gitmez.
+- Model: `final_v1` (2 × ConvNeXt-Tiny, kalibre olasılıkların ortalaması). Değerler `models/final_v1/config.json`'dan
+  okunur; kodda sabit sayı yazılmaz.
+
+## Sınıflar
+
+| Kod | Ekranda | Tür |
+|---|---|---|
+| `akiec` | Aktinik keratoz / Bowen | öncül |
+| `bcc` | Bazal hücreli karsinom | kötü huylu |
+| `bkl` | Benign keratoz | iyi huylu |
+| `df` | Dermatofibrom | iyi huylu |
+| `mel` | Melanom | kötü huylu |
+| `nv` | Melanositik nevüs | iyi huylu |
+| `vasc` | Vasküler lezyon | iyi huylu |
+
+Bu tablo backend'de tek yerde tutulur ve `GET /model` ile frontend'e verilir (frontend kendi kopyasını tutmaz).
+
+## Karar, "emin değil" ve risk kuralları
+
+Eşikler (config'den): **tarama eşiği `t = 0.28`** (melanom), **güven eşiği `τ = 0.85`**.
+
+1. **Karar**
+   - Normal mod: `karar = argmax(olasılıklar)`.
+   - Tarama modu: `P(mel) ≥ 0.28` ise `karar = mel`, değilse `karar = argmax`.
+2. **En olası sınıf** her zaman `argmax`'tır. Tarama modunda karar ile en olası sınıf farklı olabilir; ekranda ikisi
+   ayrı gösterilir: "Karar: Melanom (tarama eşiği aşıldı)" ve altında "En olası sınıf: Melanositik nevüs %52".
+3. **Emin değil:** `max(olasılıklar) < 0.85`. Moddan bağımsızdır.
+4. **Risk seviyesi** (yukarıdan aşağı ilk tutan kural geçerli):
+   - **Yüksek:** karar kötü huylu (`mel` veya `bcc`).
+   - **Orta:** karar `akiec`, ya da karar iyi huylu ama emin değil.
+   - **Düşük:** karar iyi huylu (`nv`, `bkl`, `df`, `vasc`) ve emin (`max ≥ 0.85`).
+
+   Risk kartının altındaki açıklama: *"Risk, modelin kararından ve iki sabit eşikten türetilir: kötü huylu karar →
+   Yüksek; öncül ya da emin olunmayan iyi huylu karar → Orta; emin olunan iyi huylu karar → Düşük. Model risk skoru
+   üretmez."*
+
+Kararlar ve risk iki mod için birlikte döner; mod değiştirmek yeni istek gerektirmez (görüntü sunucuda tutulmadığı için
+de böyle olmalı).
+
+---
+
+## `GET /health`
+
+"Model hazır" rozeti için. Frontend açılışta ve hatadan sonra çağırır.
+
+```json
+{ "status": "ok", "model": "final_v1", "version": "v1" }
+```
+
+Model yüklenemediyse `503` ve `{ "status": "unavailable" }`.
+
+## `GET /model`
+
+Ayarlar > Model hakkında kartı ve sınıf tablosu için. Sayılar `baselines/final_v1/` içindeki tek ölçümden gelir.
+
+```json
+{
+  "name": "final_v1",
+  "version": "v1",
+  "description": "2 × ConvNeXt-Tiny · ImageNet-22k ön eğitim · 384 px · HAM10000, 7 sınıf",
+  "huggingface": "https://huggingface.co/emreozkn/skin-lesion-convnext-v1",
+  "thresholds": { "screening_mel": 0.28, "confidence": 0.85 },
+  "gradcam_note": "Grad-CAM yalnızca seed 42 modelinden üretilir; olasılıklar iki modelin ortalamasıdır.",
+  "classes": [
+    { "code": "akiec", "name": "Aktinik keratoz / Bowen", "type": "oncul" },
+    { "code": "bcc",   "name": "Bazal hücreli karsinom",  "type": "kotu" },
+    { "code": "bkl",   "name": "Benign keratoz",          "type": "iyi" },
+    { "code": "df",    "name": "Dermatofibrom",           "type": "iyi" },
+    { "code": "mel",   "name": "Melanom",                 "type": "kotu" },
+    { "code": "nv",    "name": "Melanositik nevüs",       "type": "iyi" },
+    { "code": "vasc",  "name": "Vasküler lezyon",         "type": "iyi" }
+  ],
+  "metrics": {
+    "external_test": { "set": "ISIC 2018, 1512 görüntü, eğitimde kullanılmadı",
+                       "macro_f1": 0.795, "balanced_accuracy": 0.796, "macro_auc": 0.972,
+                       "mel_recall_screening": 0.813 }
+  }
+}
+```
+
+## `POST /predict`
+
+**İstek:** `multipart/form-data`
+
+| Alan | Tür | Zorunlu | Not |
+|---|---|---|---|
+| `image` | dosya | evet | yalnızca JPEG veya PNG, en fazla 10 MB |
+| `gradcam` | `"true"` / `"false"` | hayır (varsayılan `true`) | Grad-CAM haritası istensin mi |
+
+Mod istekte gönderilmez: iki modun sonucu birlikte döner, frontend seçili moda göre gösterir.
+
+**Cevap `200`:**
+
+```json
+{
+  "analysis_id": "a7f3c2e1-5b9d-4c8a-9e2f-1d6b0c4a8e57",
+  "created_at": "2026-11-26T14:32:05Z",
+  "model": { "name": "final_v1", "version": "v1" },
+  "probabilities": {
+    "akiec": 0.01, "bcc": 0.02, "bkl": 0.06, "df": 0.005, "mel": 0.38, "nv": 0.52, "vasc": 0.005
+  },
+  "top3": [
+    { "code": "nv",  "probability": 0.52 },
+    { "code": "mel", "probability": 0.38 },
+    { "code": "bkl", "probability": 0.06 }
+  ],
+  "most_likely": { "code": "nv", "probability": 0.52 },
+  "uncertain": true,
+  "modes": {
+    "normal": {
+      "decision": "nv",
+      "decision_reason": "argmax",
+      "risk": "orta",
+      "risk_reason": "iyi_huylu_emin_degil",
+      "summary": "En olası sınıf melanositik nevüs (%52). Melanom olasılığı %38. Risk: Orta. Model emin değil; hekim incelemesi önerilir."
+    },
+    "tarama": {
+      "decision": "mel",
+      "decision_reason": "tarama_esigi_asildi",
+      "risk": "yuksek",
+      "risk_reason": "kotu_huylu_karar",
+      "summary": "Karar: melanom (tarama eşiği %28 aşıldı; melanom olasılığı %38). En olası sınıf melanositik nevüs (%52). Risk: Yüksek. Model emin değil; hekim incelemesi önerilir."
+    }
+  },
+  "gradcam": [
+    { "class": "nv",  "modes": ["normal"], "image": "data:image/png;base64,iVBORw0KGgo..." },
+    { "class": "mel", "modes": ["tarama"], "image": "data:image/png;base64,iVBORw0KGgo..." }
+  ],
+  "gradcam_model": "seed42",
+  "image_size": { "width": 600, "height": 450 }
+}
+```
+
+- `probabilities`: kalibre ortalama olasılıklar, toplamı 1. Ekranda yüzdeye yuvarlama frontend'de yapılır.
+- `decision_reason`: `argmax` | `tarama_esigi_asildi`.
+- `risk`: `dusuk` | `orta` | `yuksek`. `risk_reason`: `kotu_huylu_karar` | `oncul_karar` | `iyi_huylu_emin_degil` |
+  `iyi_huylu_emin`.
+- `summary`: şablon özet, backend'de sabit cümle kalıpları + yukarıdaki sayılarla üretilir (LLM yok).
+- `gradcam`: Grad-CAM **sınıfa göre değişir** ("model bu sınıf için nereye baktı?"). İki modun kararı farklı olabildiği
+  için (örnekte normal → nv, tarama → mel) her iki modun karar sınıfı için **ayrı** harita döner; kararlar aynıysa tek öğe
+  döner ve `modes` iki modu birden içerir. Her öğede `class` haritanın hangi sınıfa ait olduğunu söyler. Frontend seçili
+  modun öğesini gösterir ve görüntünün üstüne **"Grad-CAM: <sınıf adı> için"** yazar.
+  PNG, yüklenen görüntünün en-boy oranında, renk haritası uygulanmış ve **saydam arka planlı**; bindirme ve saydamlık
+  (Ayarlar > Grad-CAM yoğunluğu) frontend'de yapılır.
+- `gradcam_model`: Grad-CAM **yalnızca seed 42 modelinden** üretilir (ensemble'ın iki üyesinden biri); olasılıklar ise iki
+  modelin ortalamasıdır. Bu not Model hakkında kartında da yazar.
+
+**Hatalar** (gövde her zaman `{ "error": "<kod>", "message": "<Türkçe açıklama>" }`):
+
+| Kod | `error` | Ne zaman |
+|---|---|---|
+| 400 | `dosya_yok` | `image` alanı yok |
+| 415 | `dosya_turu` | JPEG/PNG değil (uzantıya değil, dosya içeriğine bakılır) |
+| 413 | `dosya_boyutu` | 10 MB'tan büyük |
+| 422 | `goruntu_okunamadi` | dosya bozuk ya da çözülemiyor |
+| 429 | `istek_siniri` | istek sınırı aşıldı |
+| 503 | `model_hazir_degil` | model yüklenemedi |
+
+Dermoskopi görüntüsü olup olmadığını anlayan bir algılayıcı **yoktur**; böyle bir hata kodu da yoktur. Frontend yükleme
+alanında "Yalnızca dermoskopi görüntüsü yükleyin" uyarısını gösterir.
+
+## `POST /chat` (W6, şimdiden tanımlı; v1'de backend'de yok)
+
+v1'de asistan şablon özet + sabit chip cevaplarıdır ve "Soru yazın…" kutusu pasiftir. Bu uç nokta W6'da açılır.
+
+**İstek:**
+
+```json
+{
+  "analysis_id": "a7f3c2e1-5b9d-4c8a-9e2f-1d6b0c4a8e57",
+  "mode": "tarama",
+  "message": "Melanom olasılığı neden yüksek çıktı?",
+  "history": [
+    { "role": "assistant", "content": "Karar: melanom (tarama eşiği %28 aşıldı)..." },
+    { "role": "user", "content": "..." }
+  ]
+}
+```
+
+**Cevap `200`:**
+
+```json
+{
+  "answer": "…",
+  "sources": [ { "title": "…", "url": "…" } ],
+  "action": null
+}
+```
+
+- `action`: `null` ya da `{ "type": "set_mode", "mode": "normal" | "tarama" }` | `{ "type": "toggle_gradcam" }` |
+  `{ "type": "generate_report" }`. Ekranı değiştiren istekler yalnızca bu eylemlerle yapılır.
+- LLM'e görüntü gönderilmez; yalnızca `analysis_id` ile bellekten alınan yapılandırılmış sonuç gider. Cevaptaki sayılar
+  `/predict` sayılarıyla aynı olmalı.
+- Hata: `410 analiz_suresi_doldu` (30 dk geçti ya da sunucu yeniden başladı); diğerleri `/predict` ile aynı biçimde.
+
+---
+
+## İstemci tarafı kayıt şeması (IndexedDB, sunucuya gitmez)
+
+Veritabanı adı `derma-analiz`, sürüm 1. Ekranda not: **"Kayıtlar yalnızca bu tarayıcıda saklanır."**
+
+**`records` deposu** (anahtar `id`; dizinler `patient_key`, `created_at`, `risk`):
+
+```ts
+type RecordEntry = {
+  id: string;              // istemcide üretilir (crypto.randomUUID)
+  number: number;          // ekranda "Kayıt #0142", tarayıcı içinde artan sayı
+  patient_name: string;    // hekimin yazdığı ad soyad (demoda uydurma)
+  patient_key: string;     // ad soyadın küçük harfe çevrilip boşlukları sadeleştirilmiş hali; hastaları gruplamak için
+  created_at: string;      // ISO tarih
+  mode: 'normal' | 'tarama';          // kaydedilirken seçili mod
+  result: PredictResponse;            // /predict cevabı aynen (analysis_id dahil; analysis_id 30 dk sonra sunucuda geçersiz)
+  decision: string;                   // result.modes[mode].decision (liste ve filtre için kopya)
+  risk: 'dusuk' | 'orta' | 'yuksek';  // result.modes[mode].risk
+  abcde: { a: boolean; b: boolean; c: boolean; d: boolean; e: boolean } | null; // hekimin işaretlemesi, skor değil
+  image: Blob;             // yüklenen görüntünün küçültülmüş kopyası (uzun kenar en fazla 768 px, JPEG)
+  thumbnail: Blob;         // 80 px küçük resim (listeler için)
+  file_name: string;
+};
+```
+
+**Ayarlar** `localStorage` anahtarı `derma-analiz:ayarlar`:
+
+```ts
+type Settings = {
+  default_mode: 'normal' | 'tarama';
+  gradcam_on_start: boolean;
+  gradcam_opacity: number;   // 0-1, varsayılan 0.6
+  uncertain_warning: boolean;
+  auto_summary: boolean;
+};
+```
+
+**Demo girişi:** gerçek kimlik doğrulama yok; "Demo girişi" `sessionStorage`'a `derma-analiz:demo=1` yazar ve Yeni Analiz'e
+geçer. Profil kutusundaki hekim adı sabit demo metnidir.
+
+## Mock (backend hazır olana kadar)
+
+`frontend/src/api/mock.ts`, bu belgedeki örnek cevapları döndürür. Birkaç sabit senaryo:
+1. Yukarıdaki örnek (nv %52, mel %38): normal → Orta, tarama → Yüksek, emin değil.
+2. Emin nevüs (nv %88): iki modda Düşük.
+3. bcc kararı: Yüksek.
+4. akiec kararı: Orta.
+
+Mock, gecikmeyi (~1 s) ve hata durumlarını (`413`, `415`, `503`) da taklit edebilir. Grad-CAM için mock'ta düz bir yarı
+saydam PNG kullanılır; gerçek harita backend gelince gelir.

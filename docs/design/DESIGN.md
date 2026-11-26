@@ -106,7 +106,7 @@ Giriş ekranı sol paneli: `linear-gradient(124deg, #D0CBC0 0%, #E3E1DA 36%, #EC
 | Yükleme alanı | beyaz %60, 1.5 px kesikli çerçeve, 64 px siyah ikon kutusu, iki buton | 2 |
 | Fotoğraf alanı | `--kart`, 1 px çerçeve; yüklenen fotoğraf + Grad-CAM katmanı | 3, 4 |
 | Sınıf kartı | ilk 3 sınıf; 1. satır siyah, diğerleri `--kart`; sıra kutusu 30 px; altta Grad-CAM / Orijinal | 3, 4 |
-| Risk kartı | 42 px değer, 3 parçalı skala (20 px yükseklik, ara 5), "Düşük · Orta · Yüksek" | 3, 4 |
+| Risk kartı | 42 px değer, 3 parçalı skala (20 px yükseklik, ara 5), "Düşük · Orta · Yüksek"; altında kural açıklaması (metin `docs/api.md`) | 3, 4 |
 | Melanom kartı | 42 px yüzde, `--acik` çubuk üstünde `--melanom` dolgu, siyah 2×28 eşik çizgisi | 3, 4 |
 | Sınıf olasılıkları tablosu | Sınıf / Kod / Tür (nokta + iyi huylu / kötü huylu / öncül) / Olasılık; 7 sınıfın hepsi | 2, 3 |
 | Asistan paneli | başlık (44 px siyah ikon), mesaj balonları (asistan beyaz, hekim siyah), chip'ler, soru kutusu | 2, 3, 4 |
