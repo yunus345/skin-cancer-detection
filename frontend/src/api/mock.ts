@@ -2,7 +2,7 @@
 // Kararlar ve risk, backend'in uygulayacağı kurallarla (rules.ts) burada da hesaplanır; böylece ekranda
 // görünen her sayı tutarlı olur. Mock'taki olasılıklar uydurmadır ve yalnızca arayüz geliştirmek içindir.
 
-import { decideMode } from './rules';
+import { analyzeProbs } from './rules';
 import { MODEL_INFO } from './modelInfo';
 import {
   ApiError,
@@ -40,12 +40,8 @@ function placeholderHeatmap(cx: number, cy: number): string {
 }
 
 function buildResponse(probs: Scenario): PredictResponse {
-  const codes = Object.keys(probs) as ClassCode[];
-  const sorted = [...codes].sort((a, b) => probs[b] - probs[a]);
-  const modes = {
-    normal: decideMode(probs, 'normal', MODEL_INFO),
-    tarama: decideMode(probs, 'tarama', MODEL_INFO),
-  };
+  const derived = analyzeProbs(probs, MODEL_INFO);
+  const { modes } = derived;
   // api.md: her iki modun karar sınıfı için ayrı Grad-CAM; kararlar aynıysa tek öğe.
   const gradcam: GradcamItem[] = [];
   (['normal', 'tarama'] as Mode[]).forEach((mode, i) => {
@@ -59,10 +55,7 @@ function buildResponse(probs: Scenario): PredictResponse {
     created_at: new Date().toISOString(),
     model: { name: MODEL_INFO.name, version: MODEL_INFO.version },
     probabilities: probs,
-    top3: sorted.slice(0, 3).map((code) => ({ code, probability: probs[code] })),
-    most_likely: { code: sorted[0], probability: probs[sorted[0]] },
-    uncertain: probs[sorted[0]] < MODEL_INFO.thresholds.confidence,
-    modes,
+    ...derived,
     gradcam,
     gradcam_model: 'seed42',
     image_size: { width: 600, height: 450 },

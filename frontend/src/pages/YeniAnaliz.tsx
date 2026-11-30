@@ -225,6 +225,7 @@ export default function YeniAnaliz() {
               onNew={reset}
               save={{ name, onName: setName, onSave: save, saving, savedNo: saved ? recordNo(saved.number) : null, error: saveError }}
             />
+            <Disclaimer />
             <ImageArea
               status={status}
               photoUrl={photoUrl}
@@ -243,7 +244,6 @@ export default function YeniAnaliz() {
               onRetry={() => file && analyze(file)}
             />
             <MetricCards result={result} mode={mode} info={info} />
-            <Disclaimer />
           </>
         }
         right={

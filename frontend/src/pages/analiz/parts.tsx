@@ -356,12 +356,12 @@ export function MetricCards({ result, mode, info }: { result: PredictResponse | 
   );
 }
 
-/* ---------------- Sabit uyarı: analiz ekranında her durumda (boş, yükleniyor, sonuç, hata) görünür ---------------- */
+/* ---------------- Sabit uyarı: başlığın altında, her durumda (boş, yükleniyor, sonuç, hata) görünür ---------------- */
 
 export function Disclaimer() {
   return (
     <p className={s.disclaimer} role="note">
-      <Icon name="shield" size={16} />
+      <Icon name="shield" size={14} />
       {DISCLAIMER}
     </p>
   );

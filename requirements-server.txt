@@ -1,0 +1,3 @@
+# Web backend (W3) ek bağımlılıkları; model bağımlılıkları requirements.txt'te.
+# Sürümler 2026-11-30'da .venv'den sabitlendi. FastAPI / uvicorn W3c'de eklenecek.
+pytest==9.2.0

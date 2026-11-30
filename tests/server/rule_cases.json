@@ -1,0 +1,167 @@
+{
+  "about": "Karar / emin değil / risk / özet / yüzde kuralları için ORTAK beklentiler (docs/api.md). Hem backend (tests/server/test_rules.py) hem frontend mock (frontend/src/api/rules.test.ts) bu dosyayla test edilir. Beklenen değerler koddan üretilmedi, kuraldan elle yazıldı. Sınıf sırası: akiec, bcc, bkl, df, mel, nv, vasc.",
+  "thresholds": { "screening_mel": 0.28, "confidence": 0.85 },
+  "percent_cases": [
+    [0.0, "%0"],
+    [0.004, "%0"],
+    [0.27996, "%27"],
+    [0.2799, "%27"],
+    [0.28, "%28"],
+    [0.2801, "%28"],
+    [0.29, "%29"],
+    [0.57, "%57"],
+    [0.8499, "%84"],
+    [0.85, "%85"],
+    [0.8501, "%85"],
+    [0.999, "%99"],
+    [1.0, "%100"]
+  ],
+  "cases": [
+    {
+      "name": "tau_hemen_alti",
+      "probabilities": { "akiec": 0.0101, "bcc": 0.0, "bkl": 0.08, "df": 0.0, "mel": 0.05, "nv": 0.8499, "vasc": 0.01 },
+      "most_likely": "nv", "top3": ["nv", "bkl", "mel"], "uncertain": true,
+      "modes": {
+        "normal": { "decision": "nv", "decision_reason": "argmax", "risk": "orta", "risk_reason": "iyi_huylu_emin_degil",
+          "summary": "En olası sınıf melanositik nevüs (%84). Melanom olasılığı %5. Risk: Orta. Model emin değil; hekim incelemesi önerilir." },
+        "tarama": { "decision": "nv", "decision_reason": "argmax", "risk": "orta", "risk_reason": "iyi_huylu_emin_degil",
+          "summary": "En olası sınıf melanositik nevüs (%84). Melanom olasılığı %5. Risk: Orta. Model emin değil; hekim incelemesi önerilir." }
+      }
+    },
+    {
+      "name": "tau_tam",
+      "probabilities": { "akiec": 0.01, "bcc": 0.0, "bkl": 0.08, "df": 0.0, "mel": 0.05, "nv": 0.85, "vasc": 0.01 },
+      "most_likely": "nv", "top3": ["nv", "bkl", "mel"], "uncertain": false,
+      "modes": {
+        "normal": { "decision": "nv", "decision_reason": "argmax", "risk": "dusuk", "risk_reason": "iyi_huylu_emin",
+          "summary": "En olası sınıf melanositik nevüs (%85). Melanom olasılığı %5. Risk: Düşük." },
+        "tarama": { "decision": "nv", "decision_reason": "argmax", "risk": "dusuk", "risk_reason": "iyi_huylu_emin",
+          "summary": "En olası sınıf melanositik nevüs (%85). Melanom olasılığı %5. Risk: Düşük." }
+      }
+    },
+    {
+      "name": "tau_hemen_ustu",
+      "probabilities": { "akiec": 0.01, "bcc": 0.0, "bkl": 0.0799, "df": 0.0, "mel": 0.05, "nv": 0.8501, "vasc": 0.01 },
+      "most_likely": "nv", "top3": ["nv", "bkl", "mel"], "uncertain": false,
+      "modes": {
+        "normal": { "decision": "nv", "decision_reason": "argmax", "risk": "dusuk", "risk_reason": "iyi_huylu_emin",
+          "summary": "En olası sınıf melanositik nevüs (%85). Melanom olasılığı %5. Risk: Düşük." },
+        "tarama": { "decision": "nv", "decision_reason": "argmax", "risk": "dusuk", "risk_reason": "iyi_huylu_emin",
+          "summary": "En olası sınıf melanositik nevüs (%85). Melanom olasılığı %5. Risk: Düşük." }
+      }
+    },
+    {
+      "name": "mel_yuvarlama_tuzagi_0.27996",
+      "note": "En yakına yuvarlansa %28 görünür ama eşik aşılmaz; aşağı yuvarlamayla %27.",
+      "probabilities": { "akiec": 0.01, "bcc": 0.01, "bkl": 0.10004, "df": 0.0, "mel": 0.27996, "nv": 0.6, "vasc": 0.0 },
+      "most_likely": "nv", "top3": ["nv", "mel", "bkl"], "uncertain": true,
+      "modes": {
+        "normal": { "decision": "nv", "decision_reason": "argmax", "risk": "orta", "risk_reason": "iyi_huylu_emin_degil",
+          "summary": "En olası sınıf melanositik nevüs (%60). Melanom olasılığı %27. Risk: Orta. Model emin değil; hekim incelemesi önerilir." },
+        "tarama": { "decision": "nv", "decision_reason": "argmax", "risk": "orta", "risk_reason": "iyi_huylu_emin_degil",
+          "summary": "En olası sınıf melanositik nevüs (%60). Melanom olasılığı %27. Risk: Orta. Model emin değil; hekim incelemesi önerilir." }
+      }
+    },
+    {
+      "name": "mel_esik_tam_0.28",
+      "probabilities": { "akiec": 0.01, "bcc": 0.01, "bkl": 0.1, "df": 0.0, "mel": 0.28, "nv": 0.6, "vasc": 0.0 },
+      "most_likely": "nv", "top3": ["nv", "mel", "bkl"], "uncertain": true,
+      "modes": {
+        "normal": { "decision": "nv", "decision_reason": "argmax", "risk": "orta", "risk_reason": "iyi_huylu_emin_degil",
+          "summary": "En olası sınıf melanositik nevüs (%60). Melanom olasılığı %28. Risk: Orta. Model emin değil; hekim incelemesi önerilir." },
+        "tarama": { "decision": "mel", "decision_reason": "tarama_esigi_asildi", "risk": "yuksek", "risk_reason": "kotu_huylu_karar",
+          "summary": "Karar: melanom (tarama eşiği %28 aşıldı; melanom olasılığı %28). En olası sınıf melanositik nevüs (%60). Risk: Yüksek. Model emin değil; hekim incelemesi önerilir." }
+      }
+    },
+    {
+      "name": "mel_esik_hemen_ustu",
+      "probabilities": { "akiec": 0.01, "bcc": 0.01, "bkl": 0.0999, "df": 0.0, "mel": 0.2801, "nv": 0.6, "vasc": 0.0 },
+      "most_likely": "nv", "top3": ["nv", "mel", "bkl"], "uncertain": true,
+      "modes": {
+        "normal": { "decision": "nv", "decision_reason": "argmax", "risk": "orta", "risk_reason": "iyi_huylu_emin_degil",
+          "summary": "En olası sınıf melanositik nevüs (%60). Melanom olasılığı %28. Risk: Orta. Model emin değil; hekim incelemesi önerilir." },
+        "tarama": { "decision": "mel", "decision_reason": "tarama_esigi_asildi", "risk": "yuksek", "risk_reason": "kotu_huylu_karar",
+          "summary": "Karar: melanom (tarama eşiği %28 aşıldı; melanom olasılığı %28). En olası sınıf melanositik nevüs (%60). Risk: Yüksek. Model emin değil; hekim incelemesi önerilir." }
+      }
+    },
+    {
+      "name": "mel_argmax_iki_mod_ayni",
+      "note": "Argmax zaten melanom: tarama eşiği kararı değiştirmedi, decision_reason argmax.",
+      "probabilities": { "akiec": 0.0, "bcc": 0.0, "bkl": 0.1, "df": 0.0, "mel": 0.7, "nv": 0.2, "vasc": 0.0 },
+      "most_likely": "mel", "top3": ["mel", "nv", "bkl"], "uncertain": true,
+      "modes": {
+        "normal": { "decision": "mel", "decision_reason": "argmax", "risk": "yuksek", "risk_reason": "kotu_huylu_karar",
+          "summary": "En olası sınıf melanom (%70). Melanom olasılığı %70. Risk: Yüksek. Model emin değil; hekim incelemesi önerilir." },
+        "tarama": { "decision": "mel", "decision_reason": "argmax", "risk": "yuksek", "risk_reason": "kotu_huylu_karar",
+          "summary": "En olası sınıf melanom (%70). Melanom olasılığı %70. Risk: Yüksek. Model emin değil; hekim incelemesi önerilir." }
+      }
+    },
+    {
+      "name": "bcc_emin",
+      "probabilities": { "akiec": 0.05, "bcc": 0.9, "bkl": 0.05, "df": 0.0, "mel": 0.0, "nv": 0.0, "vasc": 0.0 },
+      "most_likely": "bcc", "top3": ["bcc", "akiec", "bkl"], "uncertain": false,
+      "modes": {
+        "normal": { "decision": "bcc", "decision_reason": "argmax", "risk": "yuksek", "risk_reason": "kotu_huylu_karar",
+          "summary": "En olası sınıf bazal hücreli karsinom (%90). Melanom olasılığı %0. Risk: Yüksek." },
+        "tarama": { "decision": "bcc", "decision_reason": "argmax", "risk": "yuksek", "risk_reason": "kotu_huylu_karar",
+          "summary": "En olası sınıf bazal hücreli karsinom (%90). Melanom olasılığı %0. Risk: Yüksek." }
+      }
+    },
+    {
+      "name": "bcc_tarama_mel",
+      "probabilities": { "akiec": 0.0, "bcc": 0.6, "bkl": 0.0, "df": 0.0, "mel": 0.35, "nv": 0.05, "vasc": 0.0 },
+      "most_likely": "bcc", "top3": ["bcc", "mel", "nv"], "uncertain": true,
+      "modes": {
+        "normal": { "decision": "bcc", "decision_reason": "argmax", "risk": "yuksek", "risk_reason": "kotu_huylu_karar",
+          "summary": "En olası sınıf bazal hücreli karsinom (%60). Melanom olasılığı %35. Risk: Yüksek. Model emin değil; hekim incelemesi önerilir." },
+        "tarama": { "decision": "mel", "decision_reason": "tarama_esigi_asildi", "risk": "yuksek", "risk_reason": "kotu_huylu_karar",
+          "summary": "Karar: melanom (tarama eşiği %28 aşıldı; melanom olasılığı %35). En olası sınıf bazal hücreli karsinom (%60). Risk: Yüksek. Model emin değil; hekim incelemesi önerilir." }
+      }
+    },
+    {
+      "name": "akiec_emin",
+      "probabilities": { "akiec": 0.9, "bcc": 0.05, "bkl": 0.05, "df": 0.0, "mel": 0.0, "nv": 0.0, "vasc": 0.0 },
+      "most_likely": "akiec", "top3": ["akiec", "bcc", "bkl"], "uncertain": false,
+      "modes": {
+        "normal": { "decision": "akiec", "decision_reason": "argmax", "risk": "orta", "risk_reason": "oncul_karar",
+          "summary": "En olası sınıf aktinik keratoz / bowen (%90). Melanom olasılığı %0. Risk: Orta." },
+        "tarama": { "decision": "akiec", "decision_reason": "argmax", "risk": "orta", "risk_reason": "oncul_karar",
+          "summary": "En olası sınıf aktinik keratoz / bowen (%90). Melanom olasılığı %0. Risk: Orta." }
+      }
+    },
+    {
+      "name": "akiec_tarama_mel",
+      "probabilities": { "akiec": 0.5, "bcc": 0.0, "bkl": 0.2, "df": 0.0, "mel": 0.3, "nv": 0.0, "vasc": 0.0 },
+      "most_likely": "akiec", "top3": ["akiec", "mel", "bkl"], "uncertain": true,
+      "modes": {
+        "normal": { "decision": "akiec", "decision_reason": "argmax", "risk": "orta", "risk_reason": "oncul_karar",
+          "summary": "En olası sınıf aktinik keratoz / bowen (%50). Melanom olasılığı %30. Risk: Orta. Model emin değil; hekim incelemesi önerilir." },
+        "tarama": { "decision": "mel", "decision_reason": "tarama_esigi_asildi", "risk": "yuksek", "risk_reason": "kotu_huylu_karar",
+          "summary": "Karar: melanom (tarama eşiği %28 aşıldı; melanom olasılığı %30). En olası sınıf aktinik keratoz / bowen (%50). Risk: Yüksek. Model emin değil; hekim incelemesi önerilir." }
+      }
+    },
+    {
+      "name": "esitlik_sinif_sirasi",
+      "note": "bkl ve nv eşit: sınıf sırasında önce gelen (bkl) kazanır.",
+      "probabilities": { "akiec": 0.0, "bcc": 0.0, "bkl": 0.4, "df": 0.0, "mel": 0.2, "nv": 0.4, "vasc": 0.0 },
+      "most_likely": "bkl", "top3": ["bkl", "nv", "mel"], "uncertain": true,
+      "modes": {
+        "normal": { "decision": "bkl", "decision_reason": "argmax", "risk": "orta", "risk_reason": "iyi_huylu_emin_degil",
+          "summary": "En olası sınıf benign keratoz (%40). Melanom olasılığı %20. Risk: Orta. Model emin değil; hekim incelemesi önerilir." },
+        "tarama": { "decision": "bkl", "decision_reason": "argmax", "risk": "orta", "risk_reason": "iyi_huylu_emin_degil",
+          "summary": "En olası sınıf benign keratoz (%40). Melanom olasılığı %20. Risk: Orta. Model emin değil; hekim incelemesi önerilir." }
+      }
+    },
+    {
+      "name": "vasc_emin",
+      "probabilities": { "akiec": 0.0, "bcc": 0.0, "bkl": 0.0, "df": 0.0, "mel": 0.0, "nv": 0.05, "vasc": 0.95 },
+      "most_likely": "vasc", "top3": ["vasc", "nv", "akiec"], "uncertain": false,
+      "modes": {
+        "normal": { "decision": "vasc", "decision_reason": "argmax", "risk": "dusuk", "risk_reason": "iyi_huylu_emin",
+          "summary": "En olası sınıf vasküler lezyon (%95). Melanom olasılığı %0. Risk: Düşük." },
+        "tarama": { "decision": "vasc", "decision_reason": "argmax", "risk": "dusuk", "risk_reason": "iyi_huylu_emin",
+          "summary": "En olası sınıf vasküler lezyon (%95). Melanom olasılığı %0. Risk: Düşük." }
+      }
+    }
+  ]
+}

@@ -44,6 +44,9 @@ Eşikler (config'den): **tarama eşiği `t = 0.28`** (melanom), **güven eşiği
 1. **Karar**
    - Normal mod: `karar = argmax(olasılıklar)`.
    - Tarama modu: `P(mel) ≥ 0.28` ise `karar = mel`, değilse `karar = argmax`.
+   - `decision_reason = tarama_esigi_asildi` **yalnızca eşik kararı değiştirdiyse** (argmax ≠ mel). Argmax zaten melanomsa
+     `argmax` döner; böylece "eşik aşıldı" ile "karar ≠ en olası sınıf" her zaman aynı şeydir (2026-11-30).
+   - Eşitlikte argmax sınıf sırasında önce geleni seçer (akiec, bcc, bkl, df, mel, nv, vasc).
 2. **En olası sınıf** her zaman `argmax`'tır. Tarama modunda karar ile en olası sınıf farklı olabilir; ekranda ikisi
    ayrı gösterilir: "Karar: Melanom (tarama eşiği aşıldı)" ve altında "En olası sınıf: Melanositik nevüs %52".
 3. **Emin değil:** `max(olasılıklar) < 0.85`. Moddan bağımsızdır.
@@ -55,6 +58,15 @@ Eşikler (config'den): **tarama eşiği `t = 0.28`** (melanom), **güven eşiği
    Risk kartının altındaki açıklama: *"Risk, modelin kararından ve iki sabit eşikten türetilir: kötü huylu karar →
    Yüksek; öncül ya da emin olunmayan iyi huylu karar → Orta; emin olunan iyi huylu karar → Düşük. Model risk skoru
    üretmez."*
+
+5. **Yüzde gösterimi (2026-11-30): aşağı yuvarlama.** `yüzde = floor(100·p + 1e-9)`; 0.27996 → "%27", 0.8499 → "%84".
+   En yakına yuvarlansaydı 0.27996 "%28" görünür ama eşik aşılmazdı (ekran ile karar çelişirdi). Eşikler tam yüzde
+   olmalıdır (%28, %85); o zaman "ekranda ≥ %28" ile "p ≥ 0.28" her zaman aynıdır. `1e-9`: kayan nokta hatası
+   (0.29 × 100 = 28.999999999999996). Bedeli: tablodaki yüzdelerin toplamı 100'den biraz az olabilir. Ham olasılıklar
+   cevapta yuvarlanmadan gider; kural yalnızca gösterim (frontend `percent`, backend özet metni).
+
+Bu kuralların ortak test vakaları: `tests/server/rule_cases.json` (sınırların iki yanı, yuvarlama tuzağı, iki modun aynı /
+farklı kararı, akiec, bcc, eşitlik). Backend `pytest tests/server`, frontend mock `npm test` aynı dosyayı kullanır.
 
 Kararlar ve risk iki mod için birlikte döner; mod değiştirmek yeni istek gerektirmez (görüntü sunucuda tutulmadığı için
 de böyle olmalı).

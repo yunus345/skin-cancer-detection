@@ -155,8 +155,8 @@ Bitti. Gürültü eşiği ve OOF tahminleri (9.029 görüntü) mevcut.
 ## W3. Backend (FastAPI)
 - [ ] `/predict` uç noktası, sözleşmeye uygun.
 - [ ] Grad-CAM (ensemble ise: tek model mi, ortalama mı, kararı yazılır). (Karar: yalnızca seed 42; iki modun karar sınıfı için ayrı harita, `docs/api.md`.)
-- [ ] "Emin değilim" kuralı: en yüksek olasılık eşiğin altındaysa uyarı. Eşik val/OOF'ta belirlenir.
-- [ ] Şablon özet metni backend'de üretilir (sabit cümle + CNN sayıları).
+- [x] "Emin değilim" kuralı: en yüksek olasılık eşiğin altındaysa uyarı. Eşik val/OOF'ta belirlenir. (`server/rules.py`, W3b; ortak vakalar `tests/server/rule_cases.json`, yüzdeler aşağı yuvarlanır.)
+- [x] Şablon özet metni backend'de üretilir (sabit cümle + CNN sayıları). (W3b)
 - [ ] ~~Analiz sonuçları `analysis_id` ile bellekte 30 dk tutulur~~ → **Sunucu durumsuz** (kullanıcı kararı, 2026-11-30): sonuç tutulmaz, `analysis_id` yalnızca log için; `/chat` sonucu istekte alır. Veritabanı yok. (Hasta kayıtları sunucuya hiç gelmez; tarayıcıda IndexedDB.)
 - [ ] Uç noktalar `/api` altında; FastAPI derlenmiş frontend'i de sunar (tek komut, tek adres).
 - [ ] uvicorn tek işçi (`workers=1`): her işçi modelleri ayrı yükler, 8 GB RAM dolar. README'ye yazılır.
