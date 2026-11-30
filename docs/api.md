@@ -4,13 +4,19 @@ Frontend (React + Vite) ve backend (FastAPI) bu belgeye göre birbirinden bağı
 hazır olana kadar buradaki örnek cevaplarla çalışan sahte (mock) bir istemci kullanır; gerçek API'ye geçiş yalnızca
 temel adresi (`VITE_API_URL`) değiştirmekle olur.
 
+**Yol öneki (2026-11-30):** bütün uç noktalar `/api` altındadır (`/api/health`, `/api/model`, `/api/predict`). Aynı
+sunucu derlenmiş frontend'i de sunar; önek sayesinde sayfa adresleriyle (`/analiz`, `/kayitlar`) çakışmaz. Frontend
+derlenirken `VITE_API_URL=/api`. Aşağıdaki başlıklarda kısalık için önek yazılmadı.
+
 ## İlkeler
 
 - **Teşhisi/sınıflandırmayı her zaman CNN yapar.** Ekrandaki her sayı bu API'nin cevabından gelir; frontend hiçbir
   olasılığı yeniden hesaplamaz ya da uydurmaz. Risk seviyesi ve "emin değil" bayrağı backend'de, aşağıdaki sabit
   kurallarla üretilir.
-- **Sunucu durumsuzdur, hasta verisi tutmaz.** Görüntü diske yazılmaz, işlenip bellekten silinir; EXIF temizlenir.
-  Analiz sonucu yalnızca `/chat` (W6) için `analysis_id` ile bellekte 30 dk tutulur, sonra silinir. Veritabanı yok.
+- **Sunucu durumsuzdur, hasta verisi tutmaz (2026-11-30).** Görüntü diske yazılmaz, işlenip bellekten silinir; EXIF
+  temizlenir. Analiz sonucu sunucuda **tutulmaz**: `/predict` her şeyi tek cevapta verir. `analysis_id` yalnızca log
+  satırlarını eşlemek için (logda görüntü ya da ad yok). W6'da `/chat` gerekirse sonucu frontend isteğin içinde gönderir.
+  Veritabanı yok.
 - **Hasta kayıtları sunucuya hiç gelmez.** Hasta adı, ABCDE işaretlemesi ve arşiv tarayıcıda (IndexedDB) tutulur
   (aşağıda "İstemci tarafı kayıt şeması").
 - Gizli bilgi (ör. W6'daki LLM API anahtarı) yalnızca backend'de durur, frontend'e gitmez.
@@ -157,7 +163,7 @@ Mod istekte gönderilmez: iki modun sonucu birlikte döner, frontend seçili mod
   için (örnekte normal → nv, tarama → mel) her iki modun karar sınıfı için **ayrı** harita döner; kararlar aynıysa tek öğe
   döner ve `modes` iki modu birden içerir. Her öğede `class` haritanın hangi sınıfa ait olduğunu söyler. Frontend seçili
   modun öğesini gösterir ve görüntünün üstüne **"Grad-CAM: <sınıf adı> için"** yazar.
-  PNG, yüklenen görüntünün en-boy oranında, renk haritası uygulanmış ve **saydam arka planlı**; bindirme ve saydamlık
+  PNG, yüklenen görüntünün en-boy oranında (uzun kenarı en fazla 512 px), renk haritası uygulanmış ve **saydam arka planlı**; bindirme ve saydamlık
   (Ayarlar > Grad-CAM yoğunluğu) frontend'de yapılır.
 - `gradcam_model`: Grad-CAM **yalnızca seed 42 modelinden** üretilir (ensemble'ın iki üyesinden biri); olasılıklar ise iki
   modelin ortalamasıdır. Bu not Model hakkında kartında da yazar.
@@ -170,8 +176,19 @@ Mod istekte gönderilmez: iki modun sonucu birlikte döner, frontend seçili mod
 | 415 | `dosya_turu` | JPEG/PNG değil (uzantıya değil, dosya içeriğine bakılır) |
 | 413 | `dosya_boyutu` | 10 MB'tan büyük |
 | 422 | `goruntu_okunamadi` | dosya bozuk ya da çözülemiyor |
-| 429 | `istek_siniri` | istek sınırı aşıldı |
+| 429 | `istek_siniri` | istek sınırı aşıldı (IP başına dakikada 10 `/predict`) |
 | 503 | `model_hazir_degil` | model yüklenemedi |
+
+**Sunucu işletimi (2026-11-30):**
+- **Tek işçi:** uvicorn `workers=1`. Her işçi iki modeli ayrı yükler; birden fazla işçi 8 GB RAM'i doldurur.
+- **Açılış:** modeller bir kez yüklenir (MD5 kontrolü) ve sahte bir görüntüyle ısınma tahmini + Grad-CAM yapılır. Bu
+  bitene kadar `/health` → `unavailable`, `/predict` → `503`.
+- **Eşzamanlılık:** model çağrıları bir kilitle (lock) sıraya girer. Grad-CAM ortak modele geçici hook takar; kilit
+  olmasa paralel isteklerde bir isteğe diğerinin görüntüsünden hesaplanmış harita gidebilir. Testi: iki farklı
+  görüntü paralel olarak çok kez gönderilir, haritalar tek tek gönderilen sonuçlarla karşılaştırılır.
+- **İstek sınırı:** IP başına dakikada 10 `/predict`; aşılırsa `429 istek_siniri`.
+- **Ön işleme** eğitimle birebir aynıdır (`build_transforms(train=False)`: Gray-World + 384×384). Testi: val
+  görüntüleri `/predict`'e HTTP ile gönderilir, olasılıklar kayıtlı olasılıklarla aynı çıkmalı.
 
 Dermoskopi görüntüsü olup olmadığını anlayan bir algılayıcı **yoktur**; böyle bir hata kodu da yoktur. Frontend yükleme
 alanında "Yalnızca dermoskopi görüntüsü yükleyin" uyarısını gösterir.
@@ -184,7 +201,7 @@ v1'de asistan şablon özet + sabit chip cevaplarıdır ve "Soru yazın…" kutu
 
 ```json
 {
-  "analysis_id": "a7f3c2e1-5b9d-4c8a-9e2f-1d6b0c4a8e57",
+  "result": { "…": "/predict cevabı aynen (görüntüsüz: gradcam alanı boş gönderilir)" },
   "mode": "tarama",
   "message": "Melanom olasılığı neden yüksek çıktı?",
   "history": [
@@ -206,9 +223,10 @@ v1'de asistan şablon özet + sabit chip cevaplarıdır ve "Soru yazın…" kutu
 
 - `action`: `null` ya da `{ "type": "set_mode", "mode": "normal" | "tarama" }` | `{ "type": "toggle_gradcam" }` |
   `{ "type": "generate_report" }`. Ekranı değiştiren istekler yalnızca bu eylemlerle yapılır.
-- LLM'e görüntü gönderilmez; yalnızca `analysis_id` ile bellekten alınan yapılandırılmış sonuç gider. Cevaptaki sayılar
-  `/predict` sayılarıyla aynı olmalı.
-- Hata: `410 analiz_suresi_doldu` (30 dk geçti ya da sunucu yeniden başladı); diğerleri `/predict` ile aynı biçimde.
+- Sunucu durumsuz: sonuç bellekten alınmaz, istekteki `result` kullanılır. Backend `result`'ı şemaya göre doğrular
+  (güvenilmez girdi). LLM'e görüntü gönderilmez; yalnızca yapılandırılmış sonuç gider. Cevaptaki sayılar `result`
+  sayılarıyla aynı olmalı.
+- Hatalar `/predict` ile aynı biçimde.
 
 ---
 

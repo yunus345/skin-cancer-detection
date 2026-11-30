@@ -88,7 +88,7 @@ ROADMAP sürüm 2 (2026-11-19): A → C → W (web uygulaması) → R (rapor). A
 - [x] W0 tasarım: `docs/design/DESIGN.md` (Figma "Arayüz v3 (onaylı)"), W1 sözleşme: `docs/api.md`.
 - [x] W4 frontend, mock API ile (`feature/web`, React + Vite + TS): Giriş (demo), Yeni Analiz, Hasta Kayıtları
   (IndexedDB, JSON dışa/içe aktarma, isimsiz seçeneği), Ayarlar, PDF rapor (tarayıcıda). EXIF temizliği test edildi.
-- [ ] W4 açık: analiz ekranında sabit uyarı ("Araştırma amaçlıdır, tanı aracı değildir. Gerçek hasta görüntüsü yüklemeyin.").
+- [x] Analiz ekranında sabit uyarı (W3a, 2026-11-30). API sözleşmesi: `/api` öneki, durumsuz sunucu, tek işçi.
 
 ## Sıradaki tek adım
 

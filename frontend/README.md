@@ -14,7 +14,8 @@ npm run lint
 
 - `VITE_API_URL` tanımlı değilse uygulama **mock** istemciyle çalışır (`src/api/mock.ts`, cevaplar api.md ile aynı biçimde).
   Adres çubuğunda `?senaryo=1..4` belirli bir senaryoyu, `?senaryo=503|413|415` bir hatayı zorlar.
-- Gerçek backend (W3) hazır olunca `frontend/.env.local` dosyasına `VITE_API_URL=http://localhost:8000` yazmak yeterli.
+- Gerçek backend (W3): uç noktalar `/api` altında, `VITE_API_URL=/api`. Backend derlenmiş frontend'i de aynı adresten
+  sunar; geliştirmede Vite `/api` isteklerini backend'e yönlendirir (W3e'de eklenecek).
   Bu dosya repoya girmez.
 
 ## Klasörler

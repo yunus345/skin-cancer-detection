@@ -398,6 +398,17 @@
   color: var(--metin-2);
 }
 
+/* Sabit uyarı şeridi (Disclaimer) */
+.disclaimer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--kart);
+  font-size: 13px;
+  font-weight: 500;
+}
+
 /* ---------- Sınıf olasılıkları tablosu ---------- */
 .table {
   width: 100%;

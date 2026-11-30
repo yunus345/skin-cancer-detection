@@ -143,7 +143,7 @@ Bitti. Gürültü eşiği ve OOF tahminleri (9.029 görüntü) mevcut.
 
 ## W1. API sözleşmesi
 - [x] `POST /predict` girdisi (görüntü + mod) ve çıktısı (`analysis_id`, sınıflar, olasılıklar, risk, emin değilim bayrağı, Grad-CAM, model sürümü, şablon özet metni) JSON şeması olarak `docs/api.md`'ye yazılır. (2026-11-26: iki modun sonucu birlikte döner; risk kuralı, `GET /health`, `GET /model`, IndexedDB kayıt şeması da orada.)
-- [x] `POST /chat` (W6 için, şimdiden tanımlanır): girdi `{analysis_id, mesaj, geçmiş}`, çıktı `{cevap, kaynaklar, eylem}`. `eylem` örnekleri: `set_mode`, `toggle_gradcam`, `generate_report`.
+- [x] `POST /chat` (W6 için, şimdiden tanımlanır): girdi `{analysis_id, mesaj, geçmiş}` (2026-11-30: durumsuz sunucu, `analysis_id` yerine `/predict` sonucu istekte), çıktı `{cevap, kaynaklar, eylem}`. `eylem` örnekleri: `set_mode`, `toggle_gradcam`, `generate_report`.
 - [ ] Frontend ve backend bu sözleşmeye göre bağımsız geliştirilir.
 
 ## W2. Model paketleme
@@ -157,16 +157,20 @@ Bitti. Gürültü eşiği ve OOF tahminleri (9.029 görüntü) mevcut.
 - [ ] Grad-CAM (ensemble ise: tek model mi, ortalama mı, kararı yazılır). (Karar: yalnızca seed 42; iki modun karar sınıfı için ayrı harita, `docs/api.md`.)
 - [ ] "Emin değilim" kuralı: en yüksek olasılık eşiğin altındaysa uyarı. Eşik val/OOF'ta belirlenir.
 - [ ] Şablon özet metni backend'de üretilir (sabit cümle + CNN sayıları).
-- [ ] Analiz sonuçları `analysis_id` ile **bellekte** kısa süre tutulur (ör. 30 dk), sonra silinir. Veritabanı yok. (Hasta kayıtları sunucuya hiç gelmez; tarayıcıda IndexedDB.)
+- [ ] ~~Analiz sonuçları `analysis_id` ile bellekte 30 dk tutulur~~ → **Sunucu durumsuz** (kullanıcı kararı, 2026-11-30): sonuç tutulmaz, `analysis_id` yalnızca log için; `/chat` sonucu istekte alır. Veritabanı yok. (Hasta kayıtları sunucuya hiç gelmez; tarayıcıda IndexedDB.)
+- [ ] Uç noktalar `/api` altında; FastAPI derlenmiş frontend'i de sunar (tek komut, tek adres).
+- [ ] uvicorn tek işçi (`workers=1`): her işçi modelleri ayrı yükler, 8 GB RAM dolar. README'ye yazılır.
+- [ ] Modeller açılışta bir kez yüklenir, ilk istekten önce ısınma tahmini yapılır.
+- [ ] Testler: kural vakaları frontend `rules.ts` ile ortak; val'de `/predict` olasılıkları = kayıtlı olasılıklar; eşzamanlılık (paralel iki görüntü, Grad-CAM karışmıyor).
 - [ ] ~~Rapor taslağı uç noktası (PDF)~~ → **PDF tarayıcıda üretilir** (kullanıcı kararı, 2026-11-26): kayıt tarayıcıda olduğu için sunucuya veri gitmez; backend'de rapor uç noktası yok (W4).
 - [ ] Gizlilik: görüntüler **diske kaydedilmez**, işlenip bellekten silinir; EXIF temizlenir; HTTPS.
-- [ ] Basit güvenlik: dosya boyutu/türü kontrolü, CORS sadece kendi frontend adresine açık, istek sınırı (rate limit).
+- [ ] Basit güvenlik: dosya boyutu/türü kontrolü, CORS sadece kendi frontend adresine açık, istek sınırı (IP başına dakikada 10 `/predict`).
 - [ ] Tahmin süresi ölçülür (ensemble CPU'da yavaşsa raporlanır).
 
 ## W4. Frontend
 - [x] Teknoloji: React + Vite + TypeScript (kullanıcı onayı, 2026-11-26). Statik derleme; backend ayrı.
 - [x] W0'daki mockup ve tasarım kurallarına göre (`docs/design/DESIGN.md`).
-- [ ] Sabit uyarılar: "Araştırma amaçlıdır, tanı aracı değildir. Gerçek hasta görüntüsü yüklemeyin."
+- [x] Sabit uyarılar: "Araştırma amaçlıdır, tanı aracı değildir. Gerçek hasta görüntüsü yüklemeyin." (analiz ekranı, 2026-11-30)
 - [x] Model sürümü ve test metrikleri "Model hakkında" bölümünde (Ayarlar, sağ kart).
 - [x] Telefon genişliğinde de kullanılabilir (sütunlar alt alta).
 - [ ] **Yerleşim (mockup'a göre):** sol sütun örnek vakalar + oturum bilgisi; orta sütun analiz başlığı, görüntü + Grad-CAM, en olası 3 sınıf paneli, metrik kartları (risk seviyesi, melanom olasılığı + eşik çizgisi, modelin kararlılığı); sağ sütun asistan paneli + model performans tablosu.
@@ -191,7 +195,7 @@ Bitti. Gürültü eşiği ve OOF tahminleri (9.029 görüntü) mevcut.
 **✅ W (v1) bitti sayılır:** Canlı link çalışıyor, analiz ekranı + LLM'siz asistan hazır.
 
 ## W6. Asistan v2: LLM + RAG (isteğe bağlı)
-- [ ] Akış: frontend → `POST /chat {analysis_id, mesaj, geçmiş}` → backend sonuçları bellekten alır → RAG ile 3–5 ilgili paragraf bulunur → LLM'e kurallar + sonuçlar + paragraflar + soru gönderilir → cevap kaynaklarıyla döner.
+- [ ] Akış: frontend → `POST /chat {analysis_id, mesaj, geçmiş}` → backend istekteki sonucu doğrular (sunucu durumsuz) → RAG ile 3–5 ilgili paragraf bulunur → LLM'e kurallar + sonuçlar + paragraflar + soru gönderilir → cevap kaynaklarıyla döner.
 - [ ] Ekranı değiştiren istekler LLM araçlarıyla (tool calling) yapılır: `set_mode`, `toggle_gradcam`, `generate_report`.
 - [ ] "Ayrıntılı açıklama iste" butonu eklenir (otomatik değil, tek tıkla).
 - [ ] LLM'e **görüntü gönderilmez**, sadece CNN'in yapılandırılmış çıktısı gönderilir.

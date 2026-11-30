@@ -17,7 +17,7 @@ import { useReport } from '../report/generate';
 import { useSettings } from '../settings';
 import s from './analiz/Analiz.module.css';
 import { EMPTY_ABCDE, useFilePickers, type Abcde, type Status } from './analiz/helpers';
-import { AnalysisHeader, AssistantPanel, Checklist, ClassTable, ImageArea, MetricCards, type Message } from './analiz/parts';
+import { AnalysisHeader, AssistantPanel, Checklist, ClassTable, Disclaimer, ImageArea, MetricCards, type Message } from './analiz/parts';
 
 export default function YeniAnaliz() {
   const settings = useSettings();
@@ -243,6 +243,7 @@ export default function YeniAnaliz() {
               onRetry={() => file && analyze(file)}
             />
             <MetricCards result={result} mode={mode} info={info} />
+            <Disclaimer />
           </>
         }
         right={

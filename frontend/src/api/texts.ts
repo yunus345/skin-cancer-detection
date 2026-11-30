@@ -5,6 +5,9 @@ import type { Abcde } from '../records/db';
 import { percent } from './format';
 import type { ModelResponse, ModeResult } from './types';
 
+/** Analiz ekranında her durumda görünen sabit uyarı (ROADMAP W4). */
+export const DISCLAIMER = 'Araştırma amaçlıdır, tanı aracı değildir. Gerçek hasta görüntüsü yüklemeyin.';
+
 /** Risk kartının altındaki genel kural (api.md "Risk"). */
 export const RISK_RULE =
   'Risk, modelin kararından ve iki sabit eşikten türetilir: kötü huylu karar → Yüksek; öncül ya da emin olunmayan iyi huylu karar → Orta; emin olunan iyi huylu karar → Düşük. Model risk skoru üretmez.';

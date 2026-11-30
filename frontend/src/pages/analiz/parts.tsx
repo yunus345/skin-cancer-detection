@@ -3,7 +3,7 @@
 import { useState, type DragEvent, type ReactNode } from 'react';
 import type { ClassCode, Mode, ModelResponse, PredictResponse, Risk } from '../../api';
 import { className, percent, RISK_LABEL, TYPE_LABEL } from '../../api/format';
-import { ABCDE_ITEMS, RISK_RULE, screenNote } from '../../api/texts';
+import { ABCDE_ITEMS, DISCLAIMER, RISK_RULE, screenNote } from '../../api/texts';
 import { CHIP_LABEL, type ChipId } from '../../assistant';
 import { Icon } from '../../components/Icon';
 import { LesionImage } from '../../components/LesionImage';
@@ -353,6 +353,17 @@ export function MetricCards({ result, mode, info }: { result: PredictResponse | 
         </p>
       </section>
     </div>
+  );
+}
+
+/* ---------------- Sabit uyarı: analiz ekranında her durumda (boş, yükleniyor, sonuç, hata) görünür ---------------- */
+
+export function Disclaimer() {
+  return (
+    <p className={s.disclaimer} role="note">
+      <Icon name="shield" size={16} />
+      {DISCLAIMER}
+    </p>
   );
 }
 
