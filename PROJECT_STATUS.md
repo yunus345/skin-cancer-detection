@@ -1,6 +1,6 @@
 # Proje Durumu
 
-Son güncelleme: 2026-11-19. Ayrıntılı plan: [ROADMAP.md](ROADMAP.md). Denetim raporu (2026-10-26, üzerine
+Son güncelleme: 2026-11-30. Ayrıntılı plan: [ROADMAP.md](ROADMAP.md). Denetim raporu (2026-10-26, üzerine
 yazılmaz): [docs/AUDIT_2026-10-26.md](docs/AUDIT_2026-10-26.md). Deney geçmişi: [EXPERIMENTS.md](EXPERIMENTS.md).
 
 ## Nerede kaldık
@@ -81,7 +81,16 @@ A'dan kalanlar (B'yi bekletmez):
 
 **Aşama C (v2) bitti.**
 
+## Aşama W (web) durumu
+
+ROADMAP sürüm 2 (2026-11-19): A → C → W (web uygulaması) → R (rapor). A ve C bitti.
+
+- [x] W0 tasarım: `docs/design/DESIGN.md` (Figma "Arayüz v3 (onaylı)"), W1 sözleşme: `docs/api.md`.
+- [x] W4 frontend, mock API ile (`feature/web`, React + Vite + TS): Giriş (demo), Yeni Analiz, Hasta Kayıtları
+  (IndexedDB, JSON dışa/içe aktarma, isimsiz seçeneği), Ayarlar, PDF rapor (tarayıcıda). EXIF temizliği test edildi.
+- [ ] W4 açık: analiz ekranında sabit uyarı ("Araştırma amaçlıdır, tanı aracı değildir. Gerçek hasta görüntüsü yüklemeyin.").
+
 ## Sıradaki tek adım
 
-**ROADMAP sürüm 2 (2026-11-19): A → C → W (web uygulaması) → R (rapor).** A ve C bitti. Sıradaki: **W0 tasarım (kod yok)**:
-ilham panosu, yerleşim, mockup, tasarım kuralları. Açık küçük karar: etiket adları (`v1` var; `v1.0` / `v2.0` eklensin mi).
+**W3 backend (FastAPI)**: `docs/api.md`'ye uyan `/health`, `/model`, `/predict`; frontend `VITE_API_URL` ile gerçek
+istemciye geçer.

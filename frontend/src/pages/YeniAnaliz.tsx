@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Mode, type ModelResponse } from '../api';
 import { checkUpload } from '../api/upload';
-import { chipAnswer, CHIP_LABEL, CHIPS_EMPTY, CHIPS_RESULT, type ChipId } from '../assistant';
+import { chipAnswer, CHIP_LABEL, CHIPS_EMPTY, CHIPS_RESULT, reportMessage, type ChipId } from '../assistant';
 import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
 import { Panel } from '../components/ui';
@@ -13,6 +13,7 @@ import { addRecord, patientKey, updateRecord, type RecordEntry } from '../record
 import { downscale } from '../records/images';
 import { RecordRow } from '../records/RecordRow';
 import { recordNo, useRecords } from '../records/useRecords';
+import { useReport } from '../report/generate';
 import { useSettings } from '../settings';
 import s from './analiz/Analiz.module.css';
 import { EMPTY_ABCDE, useFilePickers, type Abcde, type Status } from './analiz/helpers';
@@ -34,6 +35,7 @@ export default function YeniAnaliz() {
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<RecordEntry | null>(null);
+  const report = useReport();
   const [saveError, setSaveError] = useState<string | null>(null);
   const { records } = useRecords();
   const navigate = useNavigate();
@@ -170,8 +172,14 @@ export default function YeniAnaliz() {
 
   if (!info) return null; // /model cevabı gelene kadar (mock'ta ~150 ms)
 
-  const onChip = (id: ChipId) => {
-    setChat((c) => [...c, { role: 'user', text: CHIP_LABEL[id] }, { role: 'bot', text: chipAnswer(id, info, result) }]);
+  // "Rapor taslağı": kayıt varsa PDF'i üretir (isimli; isimsiz seçeneği Hasta Kayıtları'nda). Kayıt yoksa nasıl yapılacağını söyler.
+  const onChip = async (id: ChipId) => {
+    setChat((c) => [...c, { role: 'user', text: CHIP_LABEL[id] }]);
+    const text =
+      id === 'rapor' && saved
+        ? reportMessage(await report.make({ ...saved, abcde }, info, { anonymize: false, opacity: settings.gradcam_opacity }), false)
+        : chipAnswer(id, info, result);
+    setChat((c) => [...c, { role: 'bot', text }]);
   };
 
   // Sol sütun listeleri tarayıcıdaki kayıtlardan.

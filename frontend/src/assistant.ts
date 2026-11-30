@@ -34,6 +34,14 @@ export function chipAnswer(id: ChipId, info: ModelResponse, result: PredictRespo
     case 'gradcam':
       return `Grad-CAM, modelin seçili sınıf için görüntünün hangi bölgelerine ağırlık verdiğini gösterir; sıcak renkler daha fazla katkı demektir. Modelin neden o sınıfı seçtiğini kanıtlamaz ve teşhis için kullanılmaz. ${info.gradcam_note}`;
     case 'rapor':
-      return 'Rapor taslağı (PDF), analizi hasta adıyla kaydettikten sonra hazırlanır; tarayıcıda üretilir, sunucuya gönderilmez.';
+      return 'Rapor (PDF) için önce analizi hasta adıyla kaydedin. Rapor tarayıcıda üretilir, sunucuya gönderilmez.';
   }
+}
+
+/** "Rapor taslağı" çipiyle PDF üretildikten sonra asistanın cevabı. */
+export function reportMessage(ok: boolean, anonymize: boolean): string {
+  if (!ok) return 'PDF hazırlanamadı. Sayfayı yenileyip tekrar deneyin.';
+  return anonymize
+    ? 'İsimsiz PDF rapor indirildi: hasta adı yerine kayıt numarası yazar. Bu takma addır, anonim değildir; fotoğraf ve tarih raporda durur.'
+    : 'PDF rapor indirildi (hasta adıyla). Dosya adında hasta adı yoktur; isimsiz rapor için Hasta Kayıtları’ndaki "İsimsiz" seçeneğini kullanın.';
 }

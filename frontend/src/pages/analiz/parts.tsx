@@ -3,6 +3,7 @@
 import { useState, type DragEvent, type ReactNode } from 'react';
 import type { ClassCode, Mode, ModelResponse, PredictResponse, Risk } from '../../api';
 import { className, percent, RISK_LABEL, TYPE_LABEL } from '../../api/format';
+import { ABCDE_ITEMS, RISK_RULE, screenNote } from '../../api/texts';
 import { CHIP_LABEL, type ChipId } from '../../assistant';
 import { Icon } from '../../components/Icon';
 import { LesionImage } from '../../components/LesionImage';
@@ -324,14 +325,11 @@ export function MetricCards({ result, mode, info }: { result: PredictResponse | 
           ))}
         </div>
         {result && result.modes[mode].decision_reason === 'tarama_esigi_asildi' && (
-          <p className={s.screenNote}>
-            Tarama modu: melanom olasılığı eşiğin üstünde olduğu için inceleme önerilir. Bu kesin tanı değildir; dış testte bu
-            uyarıların yaklaşık yarısı (%{Math.round((1 - info.metrics.external_test.mel_precision_screening) * 100)}) yanlış alarm çıktı.
-          </p>
+          <p className={s.screenNote}>{screenNote(info)}</p>
         )}
         <p className={s.caption}>
           {result
-            ? 'Düşük · Orta · Yüksek. Risk, modelin kararından ve iki sabit eşikten türetilir: kötü huylu karar → Yüksek; öncül ya da emin olunmayan iyi huylu karar → Orta; emin olunan iyi huylu karar → Düşük. Model risk skoru üretmez.'
+            ? `Düşük · Orta · Yüksek. ${RISK_RULE}`
             : 'Analizden sonra dolar'}
         </p>
       </section>
@@ -465,14 +463,6 @@ export function AssistantPanel({ messages, chips, hasResult, onChip, subtitle = 
 }
 
 /* ---------------- Hekim kontrol listesi (ABCDE): hekimin işaretlemesi, skor değil ---------------- */
-
-const ABCDE_ITEMS: [keyof Abcde, string][] = [
-  ['a', 'Asimetri'],
-  ['b', 'Düzensiz sınır'],
-  ['c', 'Renk çeşitliliği'],
-  ['d', 'Çap > 6 mm'],
-  ['e', 'Değişim öyküsü'],
-];
 
 export function Checklist({ value, onChange }: { value: Abcde; onChange: (v: Abcde) => void }) {
   return (

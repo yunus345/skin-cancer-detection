@@ -21,7 +21,7 @@
 | C3: Daha güçlü ön eğitim | **Atlandı** |
 | C4: Final v2 kararı | ✅ Bitti (seçenek B: 5 fold ensemble) |
 | C5: Tek ölçüm ve karşılaştırma | ✅ Bitti: **v1 kalıyor** (commit c9eee16) |
-| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`); **sıradaki W4** frontend iskeleti (mock API, `feature/web`) |
+| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`), W4 frontend mock API ile ✅ (`feature/web`, 2026-11-30); **sıradaki W3** backend |
 | R: Rapor | Bekliyor (**en son iş**) |
 
 ---
@@ -165,14 +165,16 @@ Bitti. Gürültü eşiği ve OOF tahminleri (9.029 görüntü) mevcut.
 
 ## W4. Frontend
 - [x] Teknoloji: React + Vite + TypeScript (kullanıcı onayı, 2026-11-26). Statik derleme; backend ayrı.
-- [ ] W0'daki mockup ve tasarım kurallarına göre.
+- [x] W0'daki mockup ve tasarım kurallarına göre (`docs/design/DESIGN.md`).
 - [ ] Sabit uyarılar: "Araştırma amaçlıdır, tanı aracı değildir. Gerçek hasta görüntüsü yüklemeyin."
-- [ ] Model sürümü ve test metrikleri "Model hakkında" bölümünde.
-- [ ] Telefon genişliğinde de kullanılabilir (sütunlar alt alta).
+- [x] Model sürümü ve test metrikleri "Model hakkında" bölümünde (Ayarlar, sağ kart).
+- [x] Telefon genişliğinde de kullanılabilir (sütunlar alt alta).
 - [ ] **Yerleşim (mockup'a göre):** sol sütun örnek vakalar + oturum bilgisi; orta sütun analiz başlığı, görüntü + Grad-CAM, en olası 3 sınıf paneli, metrik kartları (risk seviyesi, melanom olasılığı + eşik çizgisi, modelin kararlılığı); sağ sütun asistan paneli + model performans tablosu.
-- [ ] **Asistan v1 (LLM'siz):** şablon özet mesajı + öneri butonları. Butonlar sabit cevaplar ve sabit eylemler (mod değiştir, Grad-CAM aç/kapat, rapor taslağı) tetikler. Serbest metin kutusu yok. ("Soru yazın…" kutusu tasarımda var, W6'ya kadar pasif.)
-- [ ] **Hasta kayıtları:** analiz + hasta adı + ABCDE işaretlemesi + küçük resim IndexedDB'de; Hasta Kayıtları'nda "Kayıtlar yalnızca bu tarayıcıda saklanır." notu.
-- [ ] **Giriş:** "Demo girişi" doğrudan Yeni Analiz'e gider, gerçek kimlik doğrulama yok. Ayarlar'da "Oturum zaman aşımı" yok.
+- [x] **Asistan v1 (LLM'siz):** şablon özet mesajı + öneri butonları. Butonlar sabit cevaplar ve sabit eylemler (mod değiştir, Grad-CAM aç/kapat, rapor taslağı) tetikler. Serbest metin kutusu yok. ("Soru yazın…" kutusu tasarımda var, W6'ya kadar pasif.)
+- [x] **Hasta kayıtları:** analiz + hasta adı + ABCDE işaretlemesi + küçük resim IndexedDB'de; Hasta Kayıtları'nda "Kayıtlar yalnızca bu tarayıcıda saklanır." notu.
+- [x] **Giriş:** "Demo girişi" doğrudan Yeni Analiz'e gider, gerçek kimlik doğrulama yok. Ayarlar'da "Oturum zaman aşımı" yok.
+- [x] **PDF rapor** tarayıcıda (`@react-pdf/renderer`, dinamik import, Geist TTF gömülü), "İsimsiz" seçeneği; dosya adında hasta adı yok (2026-11-30).
+- [x] JSON dışa/içe aktarma ("İsimleri çıkar"), EXIF temizliği (canvas'tan yeniden kodlama, test edildi), Ayarlar (localStorage).
 
 ## W5. Canlıya alma
 - [ ] **İlk iş: barındırma seçeneklerini güncel olarak kontrol et.** Temmuz 2026'dan beri kullanıcı raporlarına göre Hugging Face'te Gradio ve Docker Space'ler ücretsiz CPU'da PRO istiyor (17 Kasım'da Gradio Space HTTP 402 verdi). Sadece statik Space'ler ücretsiz.

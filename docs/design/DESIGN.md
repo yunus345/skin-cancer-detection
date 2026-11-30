@@ -18,6 +18,15 @@ Frontend bu belgeye göre yazılır. Figma'ya tekrar bakmak gerekmesin diye öl�
 - **Ayarlar:** "Asistan" ve "Gizlilik ve veri" bölümleri bilgi satırları içerir (Figma'da yalnızca "Analiz varsayılanları"
   çizili); Gizlilik kartında "API anahtarı sunucuda" maddesi yerine "Görüntüler EXIF'ten arındırılır" (v1'de LLM yok).
 - **Hasta Kayıtları:** "Bu tarayıcıdaki kayıtlar" paneli (JSON dışa/içe aktarma, "İsimleri çıkar" seçeneği) eklendi.
+- **Gizlilik, isimsiz ≠ anonim (2026-11-30):** "İsimleri çıkar" ve PDF'teki "İsimsiz" seçeneği adı kayıt numarasıyla
+  değiştirir; bu takma addır (pseudonymous), anonim değildir: numara klinik kaydıyla eşleşince kişiye dönülür, fotoğraf
+  (dövme, iz) ve tarih-saat de kişiyi daraltabilir. Bu yüzden arayüzde "İsimsiz" yazar, hiçbir yerde "Anonim" yazmaz.
+- **PDF rapor (2026-11-30):** Hasta Kayıtları başlığında "PDF rapor" butonu + "İsimsiz" seçeneği; Yeni Analiz'de kayıttan
+  sonra "Rapor taslağı" çipi aynı raporu (isimli) indirir. Tek sayfa A4, Geist gömülü. İçerik: hasta (ya da "İsimsiz
+  (Kayıt #0003)"), kayıt no, tarih, hekim, mod; orijinal fotoğraf + "Grad-CAM: <sınıf> için" + ABCDE işaretlemesi; karar,
+  en olası sınıf, risk ve nedeni + genel kural, tarama uyarısı (eşik aşıldıysa), diğer modun kararı (tek satır); 7 sınıf;
+  model sürümü, eşikler, dış test, seed 42 notu; altta "Karar destek amaçlıdır, tanı hekime aittir." Rapor kaydın
+  kaydedildiği modla üretilir. Dosya adında ve PDF metadata'sında hasta adı yoktur (`rapor-0003.pdf`).
 - Giriş ekranı demo (buton "Demo girişi", alanlar isteğe bağlı), Ayarlar'da oturum zaman aşımı yok, akiec adı, risk
   skalası renkleri, 7 sınıflık tablo, karar ile en olası sınıfın ayrı gösterimi: ayrıntılar aşağıda ve "Adım 2" bölümünde.
 

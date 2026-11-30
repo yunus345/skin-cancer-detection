@@ -247,7 +247,13 @@ Kaydettikten sonra hekim ABCDE işaretlemesini değiştirirse kayıt güncelleni
 data URL. İçe aktarırken aynı `id` (uuid) varsa kayıt atlanır; eklenen kayıt bu tarayıcının sayacından yeni numara alır;
 biçimi bozuk kayıt alınmaz; türetilmiş alanlar (`patient_key`, `decision`, `risk`) dosyaya güvenilmeden yeniden
 hesaplanır. Ekranda eklenen / atlanan / bozuk sayısı gösterilir. **İsimsiz dışa aktarma** seçeneği: hasta adı yerine
-"Kayıt #0003", dosya adı boş.
+"Kayıt #0003", dosya adı boş. Bu takma addır, anonim değildir (numara klinik kaydıyla eşleşir; fotoğraf ve tarih de
+kişiyi daraltabilir); arayüzde "İsimsiz" yazar.
+
+**PDF rapor:** tarayıcıda üretilir (`frontend/src/report/`, `@react-pdf/renderer`, yalnızca butona basılınca yüklenir);
+sunucuya istek gitmez. Kaydın kaydedildiği modla üretilir; Grad-CAM o modun karar sınıfının haritası, fotoğraf
+dikdörtgenine esnetilerek canvas'ta bindirilir. Dosya adı `rapor-0003.pdf` / `rapor-0003-isimsiz.pdf`; dosya adında ve
+PDF metadata'sında (Title) hasta adı yoktur.
 
 **EXIF:** kayıttaki görüntü ve küçük resim canvas'tan yeniden kodlanır; EXIF (konum, cihaz, tarih) taşınmaz (test edildi).
 

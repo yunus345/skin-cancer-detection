@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, type Mode, type ModelResponse, type Risk } from '../api';
 import { className, percent, RISK_LABEL } from '../api/format';
-import { chipAnswer, CHIP_LABEL, CHIPS_RESULT, type ChipId } from '../assistant';
+import { chipAnswer, CHIP_LABEL, CHIPS_RESULT, reportMessage, type ChipId } from '../assistant';
 import { AppShell } from '../components/AppShell';
 import { Icon } from '../components/Icon';
 import { LesionImage } from '../components/LesionImage';
@@ -14,6 +14,7 @@ import { updateRecord, type Abcde, type RecordEntry } from '../records/db';
 import { groupPatients, initials, type Patient } from '../records/patients';
 import { exportRecords, importFile } from '../records/transfer';
 import { recordNo, useBlobUrl, useRecords } from '../records/useRecords';
+import { useReport } from '../report/generate';
 import { useSettings } from '../settings';
 import a from './analiz/Analiz.module.css';
 import { formatDate } from './analiz/helpers';
@@ -137,8 +138,15 @@ function useRecordView({ patient, record, info, onSelect }: {
   });
   const modeLabel = (m: Mode) => `${m === 'normal' ? 'Normal' : 'Tarama'}${m === record.mode ? ' · kayıtlı' : ''}`;
   const messages: Message[] = settings.auto_summary ? [{ role: 'bot', text: `Kayıt ${recordNo(record.number)}: ${result.modes[mode].summary}` }, ...chat] : chat;
-  const onChip = (id: ChipId) =>
-    setChat((c) => [...c, { role: 'user', text: CHIP_LABEL[id] }, { role: 'bot', text: chipAnswer(id, info, result) }]);
+  // PDF her zaman kaydın KAYDEDİLDİĞİ modla üretilir (ekranda diğer mod açık olsa bile); diğer mod raporda tek satır.
+  const report = useReport();
+  const [anonPdf, setAnonPdf] = useState(false);
+  const makePdf = () => report.make({ ...record, abcde }, info, { anonymize: anonPdf, opacity: settings.gradcam_opacity });
+  const onChip = async (id: ChipId) => {
+    setChat((c) => [...c, { role: 'user', text: CHIP_LABEL[id] }]);
+    const text = id === 'rapor' ? reportMessage(await makePdf(), anonPdf) : chipAnswer(id, info, result);
+    setChat((c) => [...c, { role: 'bot', text }]);
+  };
   const changeAbcde = (v: Abcde) => {
     setAbcde(v);
     updateRecord(record.id, { abcde: v });
@@ -179,13 +187,21 @@ function useRecordView({ patient, record, info, onSelect }: {
             </div>
           </div>
           <div className={a.headerActions}>
-            {/* PDF rapor ayrı alt adımda (tarayıcıda üretilecek). */}
-            <Button variant="acik" disabled title="PDF rapor bir sonraki adımda">
-              PDF rapor
+            <label className={s.anonymize} title="PDF'te hasta adı yerine kayıt numarası yazar">
+              <input type="checkbox" checked={anonPdf} onChange={(e) => setAnonPdf(e.target.checked)} />
+              İsimsiz
+            </label>
+            <Button variant="acik" onClick={makePdf} disabled={report.busy}>
+              {report.busy ? 'Hazırlanıyor…' : 'PDF rapor'}
             </Button>
             <IconButton icon="plus-beyaz" label="Yeni analiz" onClick={() => navigate('/analiz')} />
           </div>
         </section>
+        {report.error && (
+          <p className={s.dataMessage + ' ' + s.error} role="alert">
+            {report.error}
+          </p>
+        )}
 
         <section className={a.imageArea}>
           <div className={a.imageTop}>
