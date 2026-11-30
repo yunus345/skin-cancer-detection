@@ -25,6 +25,19 @@ def softmax(x):
     return e / e.sum(axis=1, keepdims=True)
 
 
+def recorded_val_probs(config: dict) -> tuple[list[str], np.ndarray]:
+    """Beklenen val olasiliklari: recipe'teki her modelin kayitli val logit'leri, ayni T ile, esit ortalama.
+    Doner: (val image_id listesi, (N, K) olasiliklar). Web API parity testi de bunu kullanir (tests/server)."""
+    recipe = json.loads(Path(config['recipe']).read_text())
+    expected, ids = [], None
+    for name, path in recipe['models'].items():
+        saved = np.load(path, allow_pickle=True)
+        assert list(saved['labels']) == config['labels'], 'sinif sirasi paketle ayni degil'
+        ids = saved['val_image_ids'] if ids is None else ids
+        expected.append(softmax(saved['val_logits'] / recipe['temperatures'][name]))
+    return list(ids), np.mean(expected, axis=0)
+
+
 def main():
     parser = argparse.ArgumentParser(description='Model paketini kayitli val logit\'leriyle karsilastir.')
     parser.add_argument('--model-dir', default='models/final_v1')
@@ -33,16 +46,7 @@ def main():
     args = parser.parse_args()
 
     predictor = Predictor(args.model_dir, device=args.device)
-    recipe = json.loads(Path(predictor.config['recipe']).read_text())
-
-    # Beklenen: recipe'teki her modelin kayitli val logit'leri, ayni T ile, esit ortalama.
-    expected, ids = [], None
-    for name, path in recipe['models'].items():
-        saved = np.load(path, allow_pickle=True)
-        assert list(saved['labels']) == predictor.labels, 'sinif sirasi paketle ayni degil'
-        ids = saved['val_image_ids'] if ids is None else ids
-        expected.append(softmax(saved['val_logits'] / recipe['temperatures'][name]))
-    expected = np.mean(expected, axis=0)
+    ids, expected = recorded_val_probs(predictor.config)
 
     dataset = SkinCancerDataset(args.manifest, split='val', transform=predictor.transform)
     assert [row['image_id'] for row in dataset.manifest] == list(ids), 'val goruntu sirasi farkli'

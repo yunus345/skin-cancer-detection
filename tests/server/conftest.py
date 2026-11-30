@@ -1,0 +1,52 @@
+"""Gerçek sunucu: uvicorn boş bir portta, test oturumu boyunca BİR kez açılır (model yüklemesi ~10 s).
+
+TestClient yerine gerçek HTTP: parity ve eşzamanlılık testleri tam olarak soket -> multipart -> çözme -> model -> JSON
+yolunu sınamak için var. Model paketi (git dışı) yoksa bu testler atlanır; rules testleri yine çalışır.
+"""
+from __future__ import annotations
+
+import socket
+import threading
+import time
+from pathlib import Path
+
+import httpx
+import pytest
+
+MODEL_DIR = Path('models/final_v1')
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+
+
+@pytest.fixture(scope='session')
+def server_url():
+    if not (MODEL_DIR / 'config.json').exists():
+        pytest.skip('model paketi yok (git dışı)')
+    import uvicorn
+
+    from server.main import create_app
+
+    port = _free_port()
+    server = uvicorn.Server(uvicorn.Config(create_app(), host='127.0.0.1', port=port, log_level='warning'))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    url = f'http://127.0.0.1:{port}'
+
+    deadline = time.time() + 120
+    while time.time() < deadline:
+        try:
+            if httpx.get(f'{url}/api/health', timeout=2).status_code == 200:
+                break
+        except httpx.TransportError:
+            pass  # sunucu henüz dinlemiyor
+        time.sleep(0.5)
+    else:
+        pytest.fail('sunucu 120 s içinde hazır olmadı')
+
+    yield url
+    server.should_exit = True
+    thread.join(timeout=10)

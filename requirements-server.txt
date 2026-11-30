@@ -1,3 +1,9 @@
-# Web backend (W3) ek bağımlılıkları; model bağımlılıkları requirements.txt'te.
-# Sürümler 2026-11-30'da .venv'den sabitlendi. FastAPI / uvicorn W3c'de eklenecek.
+# Web backend (W3) ek bağımlılıkları; model bağımlılıkları (torch, timm, albumentations, pillow, matplotlib)
+# requirements.txt'te. Kurulum: pip install -r requirements.txt -r requirements-server.txt
+# Sürümler 2026-11-30'da .venv'den sabitlendi.
+fastapi==0.163.1
+uvicorn==0.54.0
+python-multipart==0.0.34   # FastAPI'nin multipart/form-data (dosya yükleme) okuması için
+# Testler
 pytest==9.2.0
+httpx==0.28.1              # testlerde gerçek HTTP istemcisi

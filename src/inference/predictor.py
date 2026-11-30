@@ -64,11 +64,15 @@ class Predictor:
         tarama = self.mel_idx if probs[self.mel_idx] >= self.mel_threshold else normal
         return {'normal': self.labels[normal], 'tarama': self.labels[tarama]}
 
-    def gradcam(self, pil_image, class_name: str | None = None) -> tuple[np.ndarray, str]:
+    def gradcam(self, pil_image, class_name: str | None = None,
+                size: tuple[int, int] | None = None) -> tuple[np.ndarray, str]:
         """Grad-CAM: modelin `class_name` skorunu en cok hangi bolgelerin artirdigi. Varsayilan sinif:
         ensemble'in normal karari. Tek uye uzerinde hesaplanir (config 'gradcam.member').
 
-        Doner: (orijinal goruntu boyutunda 0-1 arasi isi haritasi (H, W), sinif adi).
+        `size` (genislik, yukseklik): haritanin cikti boyutu; verilmezse orijinal goruntu boyutu. Web API
+        uzun kenari 512 px ile sinirlar; buyuk fotografta once dev boyuta buyutup sonra kucultmek bosa is.
+
+        Doner: (0-1 arasi isi haritasi (H, W), sinif adi).
         """
         member = self.config['gradcam']['member']
         model = self.models[member]
@@ -100,7 +104,7 @@ class Predictor:
         cam = torch.relu((weights * saved['act']).sum(dim=1))[0]  # sadece skoru ARTIRAN bolgeler
         cam = cam / (cam.max() + 1e-8)
         # Model goruntuyu kareye sikistirilmis gordu; harita orijinal en-boy oranina geri geriliyor.
-        width, height = pil_image.size
+        width, height = size or pil_image.size
         cam = torch.nn.functional.interpolate(cam[None, None], size=(height, width), mode='bilinear',
                                               align_corners=False)[0, 0]
         return cam.detach().cpu().numpy(), class_name

@@ -21,7 +21,7 @@
 | C3: Daha güçlü ön eğitim | **Atlandı** |
 | C4: Final v2 kararı | ✅ Bitti (seçenek B: 5 fold ensemble) |
 | C5: Tek ölçüm ve karşılaştırma | ✅ Bitti: **v1 kalıyor** (commit c9eee16) |
-| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`), W4 frontend mock API ile ✅ (`feature/web`, 2026-11-30); **sıradaki W3** backend |
+| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`), W4 frontend mock API ile ✅ (`feature/web`, 2026-11-30); W3 backend: W3a-c ✅, **sıradaki W3d** hatalar + istek sınırı |
 | R: Rapor | Bekliyor (**en son iş**) |
 
 ---
@@ -153,15 +153,15 @@ Bitti. Gürültü eşiği ve OOF tahminleri (9.029 görüntü) mevcut.
 - [ ] Model değiştirmek sadece config/ağırlık değişikliği olmalı, kod değişikliği değil.
 
 ## W3. Backend (FastAPI)
-- [ ] `/predict` uç noktası, sözleşmeye uygun.
-- [ ] Grad-CAM (ensemble ise: tek model mi, ortalama mı, kararı yazılır). (Karar: yalnızca seed 42; iki modun karar sınıfı için ayrı harita, `docs/api.md`.)
+- [x] `/predict` uç noktası, sözleşmeye uygun. (`server/main.py`, `service.py`, şema `schemas.py`; W3c. Hata kodları W3d.)
+- [x] Grad-CAM (ensemble ise: tek model mi, ortalama mı, kararı yazılır). (Karar: yalnızca seed 42; iki modun karar sınıfı için ayrı harita, `docs/api.md`.)
 - [x] "Emin değilim" kuralı: en yüksek olasılık eşiğin altındaysa uyarı. Eşik val/OOF'ta belirlenir. (`server/rules.py`, W3b; ortak vakalar `tests/server/rule_cases.json`, yüzdeler aşağı yuvarlanır.)
 - [x] Şablon özet metni backend'de üretilir (sabit cümle + CNN sayıları). (W3b)
 - [ ] ~~Analiz sonuçları `analysis_id` ile bellekte 30 dk tutulur~~ → **Sunucu durumsuz** (kullanıcı kararı, 2026-11-30): sonuç tutulmaz, `analysis_id` yalnızca log için; `/chat` sonucu istekte alır. Veritabanı yok. (Hasta kayıtları sunucuya hiç gelmez; tarayıcıda IndexedDB.)
 - [ ] Uç noktalar `/api` altında; FastAPI derlenmiş frontend'i de sunar (tek komut, tek adres).
 - [ ] uvicorn tek işçi (`workers=1`): her işçi modelleri ayrı yükler, 8 GB RAM dolar. README'ye yazılır.
-- [ ] Modeller açılışta bir kez yüklenir, ilk istekten önce ısınma tahmini yapılır.
-- [ ] Testler: kural vakaları frontend `rules.ts` ile ortak; val'de `/predict` olasılıkları = kayıtlı olasılıklar; eşzamanlılık (paralel iki görüntü, Grad-CAM karışmıyor).
+- [x] Modeller açılışta bir kez yüklenir, ilk istekten önce ısınma tahmini yapılır. (W3c; yüklenirken `/health` 503.)
+- [x] Testler: kural vakaları frontend `rules.ts` ile ortak; val'de `/predict` olasılıkları = kayıtlı olasılıklar (+ PNG, RGBA, EXIF); eşzamanlılık (paralel iki görüntü, Grad-CAM karışmıyor). (W3c; kilit kaldırılınca kırıldığı görüldü.)
 - [ ] ~~Rapor taslağı uç noktası (PDF)~~ → **PDF tarayıcıda üretilir** (kullanıcı kararı, 2026-11-26): kayıt tarayıcıda olduğu için sunucuya veri gitmez; backend'de rapor uç noktası yok (W4).
 - [ ] Gizlilik: görüntüler **diske kaydedilmez**, işlenip bellekten silinir; EXIF temizlenir; HTTPS.
 - [ ] Basit güvenlik: dosya boyutu/türü kontrolü, CORS sadece kendi frontend adresine açık, istek sınırı (IP başına dakikada 10 `/predict`).

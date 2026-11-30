@@ -199,8 +199,13 @@ Mod istekte gönderilmez: iki modun sonucu birlikte döner, frontend seçili mod
   olmasa paralel isteklerde bir isteğe diğerinin görüntüsünden hesaplanmış harita gidebilir. Testi: iki farklı
   görüntü paralel olarak çok kez gönderilir, haritalar tek tek gönderilen sonuçlarla karşılaştırılır.
 - **İstek sınırı:** IP başına dakikada 10 `/predict`; aşılırsa `429 istek_siniri`.
+- **Görüntü okuma** (`server/service.py` `decode_image`): EXIF yön etiketi uygulanır (telefon fotoğrafı yan görünmesin);
+  saydam görüntü (RGBA, saydam paletli PNG) beyaz zemine bindirilir; gri görüntü 3 kanala kopyalanır. Tam opak ve etiketsiz
+  görüntüde sonuç eğitimdeki `Image.open().convert('RGB')` ile aynıdır (testte doğrulandı).
+- **Grad-CAM PNG:** jet renk haritası, alfa = harita değeri (modelin bakmadığı yer saydam).
 - **Ön işleme** eğitimle birebir aynıdır (`build_transforms(train=False)`: Gray-World + 384×384). Testi: val
-  görüntüleri `/predict`'e HTTP ile gönderilir, olasılıklar kayıtlı olasılıklarla aynı çıkmalı.
+  görüntüleri `/predict`'e HTTP ile gönderilir, olasılıklar kayıtlı olasılıklarla aynı çıkmalı (`tests/server/test_parity.py`;
+  JPEG, PNG, RGBA ve EXIF döndürülmüş vakalar; ölçülen fark MPS'te 0, CPU'da en büyük 1.1e-6, tolerans 1e-4).
 
 Dermoskopi görüntüsü olup olmadığını anlayan bir algılayıcı **yoktur**; böyle bir hata kodu da yoktur. Frontend yükleme
 alanında "Yalnızca dermoskopi görüntüsü yükleyin" uyarısını gösterir.
@@ -257,7 +262,7 @@ type RecordEntry = {
   doctor: string;          // kaydı yapan demo hekim ("Dr. Y. Emre Özkan"); PDF şablonunda kullanılır
   created_at: string;      // ISO tarih
   mode: 'normal' | 'tarama';          // kaydedilirken seçili mod
-  result: PredictResponse;            // /predict cevabı aynen (analysis_id dahil; analysis_id 30 dk sonra sunucuda geçersiz)
+  result: PredictResponse;            // /predict cevabı aynen (analysis_id dahil; yalnızca log eşlemesi için)
   decision: string;                   // result.modes[mode].decision (liste ve filtre için kopya)
   risk: 'dusuk' | 'orta' | 'yuksek';  // result.modes[mode].risk
   abcde: { a: boolean; b: boolean; c: boolean; d: boolean; e: boolean } | null; // hekimin işaretlemesi, skor değil

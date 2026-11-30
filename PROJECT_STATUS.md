@@ -89,8 +89,10 @@ ROADMAP sürüm 2 (2026-11-19): A → C → W (web uygulaması) → R (rapor). A
 - [x] W4 frontend, mock API ile (`feature/web`, React + Vite + TS): Giriş (demo), Yeni Analiz, Hasta Kayıtları
   (IndexedDB, JSON dışa/içe aktarma, isimsiz seçeneği), Ayarlar, PDF rapor (tarayıcıda). EXIF temizliği test edildi.
 - [x] Analiz ekranında sabit uyarı (W3a, 2026-11-30). API sözleşmesi: `/api` öneki, durumsuz sunucu, tek işçi.
+- [x] W3b kurallar `server/rules.py` + ortak vakalar `tests/server/rule_cases.json` (pytest + vitest).
+- [x] W3c FastAPI `/api/health`, `/api/model`, `/api/predict` (`python -m server`). Testler: parity (val, PNG, RGBA,
+  EXIF), eşzamanlılık. `pytest tests/server` 60 test.
 
 ## Sıradaki tek adım
 
-**W3 backend (FastAPI)**: `docs/api.md`'ye uyan `/health`, `/model`, `/predict`; frontend `VITE_API_URL` ile gerçek
-istemciye geçer.
+**W3d**: hata kodları (400/413/415/422/429), piksel sınırı, IP başına dakikada 10 `/predict`, testleri.
