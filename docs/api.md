@@ -184,11 +184,11 @@ Mod istekte gönderilmez: iki modun sonucu birlikte döner, frontend seçili mod
 
 | Kod | `error` | Ne zaman |
 |---|---|---|
-| 400 | `dosya_yok` | `image` alanı yok |
+| 400 | `dosya_yok` | `image` alanı yok, istek multipart değil ya da birden fazla dosya var |
 | 415 | `dosya_turu` | JPEG/PNG değil (uzantıya değil, dosya içeriğine bakılır) |
-| 413 | `dosya_boyutu` | 10 MB'tan büyük |
+| 413 | `dosya_boyutu` | 10 MB'tan (10 × 1024 × 1024 bayt) büyük, ya da çözünürlük 50 megapikselden büyük (görüntü başlığından, çözmeden; decompression bomb) |
 | 422 | `goruntu_okunamadi` | dosya bozuk ya da çözülemiyor |
-| 429 | `istek_siniri` | istek sınırı aşıldı (IP başına dakikada 10 `/predict`) |
+| 429 | `istek_siniri` | istek sınırı aşıldı (IP başına dakikada 10 `/predict`); `Retry-After` başlığı kaç saniye beklenmesi gerektiğini söyler |
 | 503 | `model_hazir_degil` | model yüklenemedi |
 
 **Sunucu işletimi (2026-11-30):**
@@ -198,7 +198,15 @@ Mod istekte gönderilmez: iki modun sonucu birlikte döner, frontend seçili mod
 - **Eşzamanlılık:** model çağrıları bir kilitle (lock) sıraya girer. Grad-CAM ortak modele geçici hook takar; kilit
   olmasa paralel isteklerde bir isteğe diğerinin görüntüsünden hesaplanmış harita gidebilir. Testi: iki farklı
   görüntü paralel olarak çok kez gönderilir, haritalar tek tek gönderilen sonuçlarla karşılaştırılır.
-- **İstek sınırı:** IP başına dakikada 10 `/predict`; aşılırsa `429 istek_siniri`.
+- **İstek sınırı:** IP başına dakikada 10 `/predict` (kayan pencere, yalnızca kabul edilen istek sayılır); aşılırsa
+  `429 istek_siniri`. `DERMA_RATE_LIMIT` ortam değişkeniyle değiştirilebilir, açılışta etkin değer loglanır. FastAPI
+  dependency'sidir; testler `dependency_overrides` ile kapatır (canlı kodda kapatma bayrağı yok). Ters vekil arkasında
+  (W5) gerçek istemci IP'si için uvicorn `--proxy-headers` gerekir.
+- **Kontrol sırası** (ucuzdan pahalıya, `server/limits.py`): istek sınırı (gövde okunmadan) → model hazır mı →
+  `Content-Length` → okunan bayt sayacı (Content-Length yoksa ya da yanlışsa okumayı keser) → dosya türü (ilk baytlar)
+  → piksel sınırı (başlık) → çözme → model.
+- **Diske yazmama:** Starlette 1 MB'tan büyük yüklemeyi diskte geçici dosyaya yazar; eşik gövde sınırının üstüne
+  çekildi, yükleme bellekte kalır (`tests/server/test_errors.py` doğrular).
 - **Görüntü okuma** (`server/service.py` `decode_image`): EXIF yön etiketi uygulanır (telefon fotoğrafı yan görünmesin);
   saydam görüntü (RGBA, saydam paletli PNG) beyaz zemine bindirilir; gri görüntü 3 kanala kopyalanır. Tam opak ve etiketsiz
   görüntüde sonuç eğitimdeki `Image.open().convert('RGB')` ile aynıdır (testte doğrulandı).

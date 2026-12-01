@@ -92,7 +92,10 @@ ROADMAP sürüm 2 (2026-11-19): A → C → W (web uygulaması) → R (rapor). A
 - [x] W3b kurallar `server/rules.py` + ortak vakalar `tests/server/rule_cases.json` (pytest + vitest).
 - [x] W3c FastAPI `/api/health`, `/api/model`, `/api/predict` (`python -m server`). Testler: parity (val, PNG, RGBA,
   EXIF), eşzamanlılık. `pytest tests/server` 60 test.
+- [x] W3d hata kodları (400/413/415/422/429/503), piksel sınırı 50 MP, istek sınırı (`DERMA_RATE_LIMIT`, varsayılan 10),
+  yükleme diske düşmez. `pytest tests/server` 80 test.
 
 ## Sıradaki tek adım
 
-**W3d**: hata kodları (400/413/415/422/429), piksel sınırı, IP başına dakikada 10 `/predict`, testleri.
+**W3e**: FastAPI `frontend/dist`'i sunar (SPA yönlendirmesi), Vite dev proxy `/api`, uçtan uca tarayıcı testi, CPU süre
+ölçümü (torch iş parçacığı, `inference_mode`), README (workers=1; Mac'te Docker'sız MPS yolu ve Docker CPU farkı).

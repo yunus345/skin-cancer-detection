@@ -21,7 +21,7 @@
 | C3: Daha güçlü ön eğitim | **Atlandı** |
 | C4: Final v2 kararı | ✅ Bitti (seçenek B: 5 fold ensemble) |
 | C5: Tek ölçüm ve karşılaştırma | ✅ Bitti: **v1 kalıyor** (commit c9eee16) |
-| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`), W4 frontend mock API ile ✅ (`feature/web`, 2026-11-30); W3 backend: W3a-c ✅, **sıradaki W3d** hatalar + istek sınırı |
+| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`), W4 frontend mock API ile ✅ (`feature/web`, 2026-11-30); W3 backend: W3a-d ✅, **sıradaki W3e** frontend'i sunma + uçtan uca test + ölçüm |
 | R: Rapor | Bekliyor (**en son iş**) |
 
 ---
@@ -164,8 +164,9 @@ Bitti. Gürültü eşiği ve OOF tahminleri (9.029 görüntü) mevcut.
 - [x] Testler: kural vakaları frontend `rules.ts` ile ortak; val'de `/predict` olasılıkları = kayıtlı olasılıklar (+ PNG, RGBA, EXIF); eşzamanlılık (paralel iki görüntü, Grad-CAM karışmıyor). (W3c; kilit kaldırılınca kırıldığı görüldü.)
 - [ ] ~~Rapor taslağı uç noktası (PDF)~~ → **PDF tarayıcıda üretilir** (kullanıcı kararı, 2026-11-26): kayıt tarayıcıda olduğu için sunucuya veri gitmez; backend'de rapor uç noktası yok (W4).
 - [ ] Gizlilik: görüntüler **diske kaydedilmez**, işlenip bellekten silinir; EXIF temizlenir; HTTPS.
-- [ ] Basit güvenlik: dosya boyutu/türü kontrolü, CORS sadece kendi frontend adresine açık, istek sınırı (IP başına dakikada 10 `/predict`).
-- [ ] Tahmin süresi ölçülür (ensemble CPU'da yavaşsa raporlanır).
+- [x] Basit güvenlik: dosya boyutu/türü kontrolü, istek sınırı (IP başına dakikada 10 `/predict`), piksel sınırı. (W3d; `server/limits.py`, `tests/server/test_errors.py`.)
+- [ ] CORS: frontend aynı adresten sunulunca gerekmez (W3e'de doğrulanır).
+- [ ] Tahmin süresi ölçülür (ensemble CPU'da yavaşsa raporlanır). W3e: CPU'da torch iş parçacığı sayısı ve `torch.inference_mode` kontrol edilir; README'de Mac'te Docker'sız hızlı yol (MPS, ~0,25 sn) ve Docker (her yerde, CPU hızında, ~5 sn) ayrımı yazılır (Mac'te Docker MPS kullanamaz).
 
 ## W4. Frontend
 - [x] Teknoloji: React + Vite + TypeScript (kullanıcı onayı, 2026-11-26). Statik derleme; backend ayrı.

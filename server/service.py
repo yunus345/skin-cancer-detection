@@ -13,9 +13,15 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
+from server.limits import MAX_PIXELS, ApiError
 from server.rules import analyze
 
 GRADCAM_MAX_SIDE = 512  # PNG'nin uzun kenarı (docs/api.md); daha büyüğü yalnızca cevabı şişirir
+
+
+def _too_many_pixels(width: int, height: int) -> ApiError:
+    return ApiError(413, 'dosya_boyutu', f'Görüntü çözünürlüğü çok büyük ({width} × {height}); en fazla '
+                                         f'{MAX_PIXELS // 1_000_000} megapiksel.')
 
 
 def decode_image(data: bytes) -> Image.Image:
@@ -27,10 +33,24 @@ def decode_image(data: bytes) -> Image.Image:
     2. Saydamlık (RGBA, LA, saydam paletli PNG): beyaz zemine bindirilir. Doğrudan convert('RGB') alfa kanalını atar ve
        saydam piksellerin altındaki (çoğu zaman siyah, görünmeyen) rengi ortaya çıkarır. Tam opak görüntüde fark yok.
     Gri (L) görüntü convert('RGB') ile üç kanala kopyalanır.
+
+    Hatalar: başlıktaki boyut MAX_PIXELS'i geçerse 413 (çözmeden, decompression bomb), çözülemezse 422.
     """
-    image = Image.open(io.BytesIO(data))
-    image.load()  # tembel çözmeyi burada zorla: bozuk dosya hatası burada çıksın
-    image = ImageOps.exif_transpose(image)
+    try:
+        image = Image.open(io.BytesIO(data))  # tembel: yalnızca başlık okunur, pikseller henüz çözülmez
+        width, height = image.size
+        if width * height > MAX_PIXELS:
+            raise _too_many_pixels(width, height)
+        image.load()  # çözmeyi burada zorla: bozuk / yarım dosya hatası burada çıksın
+        image = ImageOps.exif_transpose(image)
+    except ApiError:
+        raise
+    except Image.DecompressionBombError as exc:
+        # PIL'in kendi bomba kontrolü: Image.open içinde, 178 MP'yi geçen başlıkta bizimkinden önce devreye girer.
+        raise ApiError(413, 'dosya_boyutu', f'Görüntü çözünürlüğü çok büyük; en fazla '
+                                            f'{MAX_PIXELS // 1_000_000} megapiksel.') from exc
+    except Exception as exc:  # PIL bozuk dosyada farklı türler fırlatır: OSError, SyntaxError, ValueError, EOFError
+        raise ApiError(422, 'goruntu_okunamadi', 'Görüntü okunamadı: dosya bozuk ya da yarım.') from exc
     if image.mode in ('RGBA', 'LA', 'PA') or (image.mode == 'P' and 'transparency' in image.info):
         rgba = image.convert('RGBA')
         background = Image.new('RGBA', rgba.size, (255, 255, 255, 255))

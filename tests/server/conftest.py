@@ -2,6 +2,10 @@
 
 TestClient yerine gerçek HTTP: parity ve eşzamanlılık testleri tam olarak soket -> multipart -> çözme -> model -> JSON
 yolunu sınamak için var. Model paketi (git dışı) yoksa bu testler atlanır; rules testleri yine çalışır.
+
+İstek sınırı (dakikada 10) bu sunucuda dependency_overrides ile KAPALI: parity ve eşzamanlılık testleri dakikada
+onlarca istek atar. Canlı kodda kapatma bayrağı yok. Gerçek sınırlayıcı test_errors.py'de override geçici kaldırılarak
+sınanır.
 """
 from __future__ import annotations
 
@@ -23,15 +27,18 @@ def _free_port() -> int:
 
 
 @pytest.fixture(scope='session')
-def server_url():
+def server():
+    """(adres, uygulama). Uygulama: dependency_overrides'a erişmek isteyen testler için."""
     if not (MODEL_DIR / 'config.json').exists():
         pytest.skip('model paketi yok (git dışı)')
     import uvicorn
 
     from server.main import create_app
 
+    app = create_app()
+    app.dependency_overrides[app.state.derma.limiter] = lambda: None
     port = _free_port()
-    server = uvicorn.Server(uvicorn.Config(create_app(), host='127.0.0.1', port=port, log_level='warning'))
+    server = uvicorn.Server(uvicorn.Config(app, host='127.0.0.1', port=port, log_level='warning'))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     url = f'http://127.0.0.1:{port}'
@@ -47,6 +54,11 @@ def server_url():
     else:
         pytest.fail('sunucu 120 s içinde hazır olmadı')
 
-    yield url
+    yield url, app
     server.should_exit = True
     thread.join(timeout=10)
+
+
+@pytest.fixture(scope='session')
+def server_url(server):
+    return server[0]
