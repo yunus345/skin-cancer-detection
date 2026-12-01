@@ -1,6 +1,6 @@
 // Yeni Analiz ekranının parçaları. Hepsi "aptal" bileşen: veriyi props'la alır, kendi başına API çağırmaz.
 
-import { useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useState, type DragEvent, type ReactNode } from 'react';
 import type { ClassCode, Mode, ModelResponse, PredictResponse, Risk } from '../../api';
 import { className, percent, RISK_LABEL, TYPE_LABEL } from '../../api/format';
 import { ABCDE_ITEMS, DISCLAIMER, RISK_RULE, screenNote } from '../../api/texts';
@@ -269,7 +269,7 @@ export function ImageArea(props: {
             </span>
             <p className={s.statusTitle}>Analiz yapılamadı</p>
             <p className={s.statusText}>{status.message}</p>
-            <Button onClick={props.onRetry}>Tekrar dene</Button>
+            <RetryButton until={status.retryUntil} onRetry={props.onRetry} />
           </div>
         )}
       </div>
@@ -490,5 +490,21 @@ export function Checklist({ value, onChange }: { value: Abcde; onChange: (v: Abc
       </div>
       <p className={s.checkNote}>Sizin değerlendirmeniz; modele gönderilmez, skora çevrilmez. Kayıtla birlikte saklanır.</p>
     </Panel>
+  );
+}
+
+/** "Tekrar dene": 429'dan sonra Retry-After dolana kadar kilitli ve geri sayar; süre bitince yine elle basılır. */
+function RetryButton({ until, onRetry }: { until?: number; onRetry: () => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!until) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [until]);
+  const left = until ? Math.ceil((until - now) / 1000) : 0;
+  return (
+    <Button onClick={onRetry} disabled={left > 0}>
+      {left > 0 ? `Tekrar dene (${left} sn)` : 'Tekrar dene'}
+    </Button>
   );
 }

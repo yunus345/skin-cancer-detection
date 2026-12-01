@@ -67,10 +67,13 @@ export type ApiErrorCode =
 export class ApiError extends Error {
   readonly code: ApiErrorCode;
   readonly status: number;
-  constructor(code: ApiErrorCode, message: string, status: number) {
+  /** 429'da sunucunun Retry-After başlığı (saniye): bu süre dolmadan tekrar denemek yine 429 alır. */
+  readonly retryAfter?: number;
+  constructor(code: ApiErrorCode, message: string, status: number, retryAfter?: number) {
     super(message);
     this.code = code;
     this.status = status;
+    this.retryAfter = retryAfter;
   }
 }
 

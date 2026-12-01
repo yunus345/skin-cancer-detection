@@ -125,6 +125,19 @@ export function ListRow({ title, subtitle, risk, thumb, current, onClick }: {
   );
 }
 
+/** /model gelene kadar sayfa yerine: sunucu açılıyor (503) ya da ulaşılamıyor. useModelInfo yeniden dener. */
+export function ModelWaiting({ error }: { error: string | null }) {
+  return (
+    <main className={s.waiting} role="status">
+      <RiskDot risk={error ? 'orta' : null} />
+      <p className={s.waitingTitle}>{error ? 'Analiz sunucusu bekleniyor' : 'Yükleniyor…'}</p>
+      {/* Mesaj sunucudan: "yükleniyor" ile "yüklenemedi" ayrı (server/main.py NOT_READY). */}
+      {error && <p className={s.waitingText}>{error}</p>}
+      {error && <p className={s.waitingText}>Sayfa birkaç saniyede bir kendiliğinden yeniden dener.</p>}
+    </main>
+  );
+}
+
 /** "Model hazır" rozeti: GET /health sonucuna göre yeşil / kırmızı nokta. */
 export function ModelBadge({ ok, text }: { ok: boolean | null; text: string }) {
   return (

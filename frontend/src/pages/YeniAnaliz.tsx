@@ -2,12 +2,13 @@
 // Mod değişince yeni istek yok: cevapta iki modun sonucu birlikte geliyor (api.md).
 
 import { useEffect, useRef, useState } from 'react';
-import { api, ApiError, type Mode, type ModelResponse } from '../api';
+import { api, ApiError, type Mode } from '../api';
 import { checkUpload } from '../api/upload';
 import { chipAnswer, CHIP_LABEL, CHIPS_EMPTY, CHIPS_RESULT, reportMessage, type ChipId } from '../assistant';
 import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
-import { Panel } from '../components/ui';
+import { ModelWaiting, Panel } from '../components/ui';
+import { useModelInfo } from '../api/useModelInfo';
 import { DOCTOR } from '../demo';
 import { addRecord, patientKey, updateRecord, type RecordEntry } from '../records/db';
 import { downscale } from '../records/images';
@@ -21,7 +22,7 @@ import { AnalysisHeader, AssistantPanel, Checklist, ClassTable, Disclaimer, Imag
 
 export default function YeniAnaliz() {
   const settings = useSettings();
-  const [info, setInfo] = useState<ModelResponse | null>(null);
+  const { info, error: infoError } = useModelInfo();
   const [health, setHealth] = useState<boolean | null>(null);
   const [status, setStatus] = useState<Status>({ kind: 'bos' });
   const [file, setFile] = useState<File | null>(null);
@@ -40,10 +41,11 @@ export default function YeniAnaliz() {
   const { records } = useRecords();
   const navigate = useNavigate();
 
+  // /model gelince sorulur: sunucu açılırken (503) sorulsaydı rozet model hazır olduktan sonra da "ulaşılamıyor" kalırdı.
   useEffect(() => {
-    api.model().then(setInfo);
+    if (!info) return;
     api.health().then((h) => setHealth(h.status === 'ok')).catch(() => setHealth(false));
-  }, []);
+  }, [info]);
 
   // Fotoğraf önizleme adresi: değişince eskisini bellekten bırak.
   useEffect(() => {
@@ -65,7 +67,9 @@ export default function YeniAnaliz() {
       if (id !== requestId.current) return;
       const message = e instanceof ApiError ? e.message : 'Beklenmeyen bir hata oluştu.';
       if (e instanceof ApiError && (e.status === 503 || e.code === 'baglanti')) setHealth(false);
-      setStatus({ kind: 'hata', message });
+      // 429: otomatik tekrar deneme YOK; "Tekrar dene" Retry-After süresi dolana kadar kilitli (ImageArea).
+      const retryUntil = e instanceof ApiError && e.retryAfter ? Date.now() + e.retryAfter * 1000 : undefined;
+      setStatus({ kind: 'hata', message, retryUntil });
     }
   };
 
@@ -170,7 +174,7 @@ export default function YeniAnaliz() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca geliştirme kolaylığı
   }, [devPatient, result, name, saved, saving]);
 
-  if (!info) return null; // /model cevabı gelene kadar (mock'ta ~150 ms)
+  if (!info) return <ModelWaiting error={infoError} />; // /model gelene kadar (mock'ta ~150 ms; sunucu açılırken 503)
 
   // "Rapor taslağı": kayıt varsa PDF'i üretir (isimli; isimsiz seçeneği Hasta Kayıtları'nda). Kayıt yoksa nasıl yapılacağını söyler.
   const onChip = async (id: ChipId) => {

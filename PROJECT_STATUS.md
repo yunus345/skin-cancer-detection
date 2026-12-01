@@ -94,8 +94,10 @@ ROADMAP sürüm 2 (2026-11-19): A → C → W (web uygulaması) → R (rapor). A
   EXIF), eşzamanlılık. `pytest tests/server` 60 test.
 - [x] W3d hata kodları (400/413/415/422/429/503), piksel sınırı 50 MP, istek sınırı (`DERMA_RATE_LIMIT`, varsayılan 10),
   yükleme diske düşmez. `pytest tests/server` 80 test.
+- [x] W3e FastAPI arayüzü de sunar (`python -m server`, tek adres), Vite `dev:api` proxy, uçtan uca tarayıcı testi
+  (`bash tests/e2e/run.sh`: analiz, yenileme, 429, 503, açılış), ölçüm (MPS ~0,12 s, CPU ~1,7 s), README.
 
 ## Sıradaki tek adım
 
-**W3e**: FastAPI `frontend/dist`'i sunar (SPA yönlendirmesi), Vite dev proxy `/api`, uçtan uca tarayıcı testi, CPU süre
-ölçümü (torch iş parçacığı, `inference_mode`), README (workers=1; Mac'te Docker'sız MPS yolu ve Docker CPU farkı).
+**W5 barındırma**: Dockerfile (CPU), geçici paylaşım linki, HTTPS, ters vekil arkasında gerçek IP (`--proxy-headers`);
+sonra `feature/web` → `main` ve `web-v1` etiketi.

@@ -14,9 +14,11 @@ npm run lint
 
 - `VITE_API_URL` tanımlı değilse uygulama **mock** istemciyle çalışır (`src/api/mock.ts`, cevaplar api.md ile aynı biçimde).
   Adres çubuğunda `?senaryo=1..4` belirli bir senaryoyu, `?senaryo=503|413|415` bir hatayı zorlar.
-- Gerçek backend (W3): uç noktalar `/api` altında, `VITE_API_URL=/api`. Backend derlenmiş frontend'i de aynı adresten
-  sunar; geliştirmede Vite `/api` isteklerini backend'e yönlendirir (W3e'de eklenecek).
-  Bu dosya repoya girmez.
+- Gerçek backend: `npm run build` (`.env.production`) ve `npm run dev:api` (`.env.api`) `VITE_API_URL=/api` kullanır.
+  Derleme repo kökünde `python -m server` ile aynı adresten sunulur; `dev:api`'de Vite `/api` isteklerini
+  `127.0.0.1:8000`'e yönlendirir. Bu dosyalarda gizli bilgi yok (yalnızca yol); gizli bilgi frontend'e girmez.
+- 429'da otomatik tekrar deneme yok: sunucunun mesajı gösterilir, "Tekrar dene" `Retry-After` dolana kadar kilitli ve
+  geri sayar. Sunucu açılırken (503) sayfalar `/model`'i 3 s'de bir yeniden sorar (`src/api/useModelInfo.ts`).
 
 ## Klasörler
 

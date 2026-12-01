@@ -196,6 +196,57 @@ SHARE=1 python app.py    # geçici herkese açık link (72 saat, bilgisayar aç�
 Yerelde `models/final_v1/` yoksa (`python -m src.inference.package_model` ile üretilir) model Hugging Face'ten,
 sabit `v1` etiketiyle indirilir: [emreozkn/skin-lesion-convnext-v1](https://huggingface.co/emreozkn/skin-lesion-convnext-v1).
 
+## Web uygulaması (FastAPI + React)
+
+Araştırma amaçlıdır, tanı aracı değildir. Gerçek hasta görüntüsü yüklemeyin. Sözleşme: [`docs/api.md`](docs/api.md),
+tasarım: [`docs/design/DESIGN.md`](docs/design/DESIGN.md).
+
+```bash
+pip install -r requirements.txt -r requirements-server.txt
+cd frontend && npm install && npm run build && cd ..   # derlenmiş arayüz: frontend/dist
+python -m server                                       # http://127.0.0.1:8000 (arayüz + /api)
+```
+
+Tek komut, tek adres: FastAPI hem `/api/...` uç noktalarını hem derlenmiş arayüzü sunar (CORS gerekmez). Açılışta
+modeller bir kez yüklenir ve ısınma tahmini yapılır (~5-10 s); bu sırada arayüz "Analiz sunucusu bekleniyor" gösterir
+ve hazır olunca kendiliğinden açılır.
+
+**Tek işçi (`workers=1`), bilinçli.** Her uvicorn işçisi ayrı bir süreçtir ve iki modeli kendi belleğine yükler
+(CPU'da açılışta ~1 GB, sonra ~0,6 GB). 8 GB RAM'li makinede birkaç işçi belleği doldurur; ayrıca model çağrıları
+zaten bir kilitle sıraya girer (Grad-CAM ortak modele hook takar), paralel işçi hız kazandırmaz. `--workers`
+seçeneği bu yüzden yok; ölçeklemek gerekirse işçi değil ayrı makine / konteyner eklenir.
+
+**Hız: Mac'te Docker'sız çalıştırın.** Ölçüm (2026-12-01, M serisi Mac, 600×450 görüntü, tahmin + bir Grad-CAM):
+
+| Yol | Cihaz | Bir analiz |
+|---|---|---|
+| `python -m server` (Mac) | MPS (Apple GPU) | ~0,12 s |
+| `DERMA_DEVICE=cpu python -m server` ya da Docker | CPU (4 iş parçacığı) | ~1,7 s |
+
+Docker Mac'te bir Linux sanal makinesinde çalışır ve MPS'i kullanamaz: her yerde çalışır ama CPU hızındadır. Mac'te
+hızlı demo için Docker'sız yolu kullanın. CPU notları: torch varsayılan 4 iş parçacığı (performans çekirdekleri) en
+hızlısı, 8'e çıkarmak kazandırmıyor; `inference_mode` `no_grad`'a göre ölçülebilir fark getirmedi. Asıl kazanç
+Grad-CAM'de: yalnızca aktivasyon gradyanını hesaplamak (`torch.autograd.grad`) bir haritayı CPU'da 2,5 s'den 0,5 s'ye
+indirdi, harita birebir aynı.
+
+Ayarlar (ortam değişkeni): `DERMA_RATE_LIMIT` (IP başına dakikada `/predict`, varsayılan 10), `DERMA_DEVICE`
+(`auto` | `mps` | `cpu`), `DERMA_MODEL_DIR`, `DERMA_FRONTEND_DIR`.
+
+Geliştirme:
+
+```bash
+cd frontend && npm run dev        # mock API ile, backend gerekmez (http://localhost:5173)
+python -m server & cd frontend && npm run dev:api   # gerçek backend; Vite /api'yi :8000'e yönlendirir
+```
+
+Testler:
+
+```bash
+pytest tests/server               # kurallar, parity (val: JPEG/PNG/RGBA/EXIF), eşzamanlılık, hata kodları
+cd frontend && npm test           # aynı kural vakaları (tests/server/rule_cases.json) frontend'de
+bash tests/e2e/run.sh             # tarayıcıda uçtan uca: analiz, sayfa yenileme, 429, 503, açılış (Chrome gerekir)
+```
+
 ## Dizin yapısı
 
 - `src/data/`: manifest oluşturma (tekrar eden görüntüleri temizler), lezyon bazlı bölme, doğrulama,
@@ -203,6 +254,8 @@ sabit `v1` etiketiyle indirilir: [emreozkn/skin-lesion-convnext-v1](https://hugg
 - `src/training/train.py`: iki fazlı transfer learning.
 - `src/evaluation/`: metrikler, logit önbellekleme, ensemble, tarif dondurma, iç ve dış test.
 - `src/inference/`: model paketleme, `Predictor` (tahmin ve Grad-CAM), paket doğrulaması, "emin değilim" eşiği.
+- `server/`: web API (FastAPI): kurallar, model servisi, sınırlar, frontend sunumu. `frontend/`: React arayüzü.
+  `tests/server/`, `tests/e2e/`: backend ve tarayıcı testleri.
 - `app.py`, `assets/examples/`: Gradio demosu ve örnek görüntüler. `hf/`: Hugging Face model kartı ve Space betiği.
 - `docs/`: bağımsız denetim raporu (2026-10-26).
 - `baselines/final_v1/`: final tarif ve bütün sonuçları (ilk bakılacak yer). Yanındaki iki klasör final modelin

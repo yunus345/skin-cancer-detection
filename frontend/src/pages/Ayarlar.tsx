@@ -1,13 +1,14 @@
 // Ayarlar (Figma 17:1045). Ayarlar yalnızca bu tarayıcıda (localStorage). Kullanıcı kararı: "Oturum zaman aşımı" yok.
 // Değişiklikler önce taslakta tutulur; "Kaydet"e basılınca yazılır. Yeni Analiz ekranı açılırken ayarları okur.
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, type ModelResponse } from '../api';
+import { type ModelResponse } from '../api';
 import { percent } from '../api/format';
 import { AppShell } from '../components/AppShell';
 import { Icon, type IconName } from '../components/Icon';
-import { Button, Panel, Segmented, Slider, Switch, Tag } from '../components/ui';
+import { Button, ModelWaiting, Panel, Segmented, Slider, Switch, Tag } from '../components/ui';
+import { useModelInfo } from '../api/useModelInfo';
 import { DOCTOR } from '../demo';
 import { useRecords } from '../records/useRecords';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from '../settings';
@@ -99,16 +100,12 @@ function PrivacyCard() {
 export default function Ayarlar() {
   const navigate = useNavigate();
   const { records } = useRecords();
-  const [info, setInfo] = useState<ModelResponse | null>(null);
+  const { info, error: infoError } = useModelInfo();
   const [section, setSection] = useState<Section>('analiz');
   const [saved, setSaved] = useState<Settings>(loadSettings);
   const [draft, setDraft] = useState<Settings>(saved);
 
-  useEffect(() => {
-    api.model().then(setInfo);
-  }, []);
-
-  if (!info) return null;
+  if (!info) return <ModelWaiting error={infoError} />;
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) => setDraft((d) => ({ ...d, [key]: value }));

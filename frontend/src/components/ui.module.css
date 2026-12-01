@@ -296,3 +296,25 @@
   border-radius: 50%;
   background: var(--beyaz);
 }
+
+/* /model beklenirken tam sayfa durum kutusu (useModelInfo) */
+.waiting {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px 16px;
+  text-align: center;
+  background: var(--zemin);
+}
+.waitingTitle {
+  font-size: 16px;
+  font-weight: 600;
+}
+.waitingText {
+  max-width: 420px;
+  font-size: 13.5px;
+  color: var(--metin-2);
+}

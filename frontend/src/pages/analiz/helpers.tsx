@@ -8,7 +8,7 @@ export type Status =
   | { kind: 'bos' }
   | { kind: 'yukleniyor' }
   | { kind: 'sonuc'; result: PredictResponse }
-  | { kind: 'hata'; message: string };
+  | { kind: 'hata'; message: string; retryUntil?: number }; // retryUntil: 429'da Date.now() + Retry-After
 
 const ACCEPT = 'image/jpeg,image/png';
 

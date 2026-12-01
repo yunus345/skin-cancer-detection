@@ -21,6 +21,7 @@ from starlette.formparsers import MultiPartParser
 
 from server.limits import MAX_BODY_BYTES, MAX_FILE_BYTES, ApiError, BodyLimitMiddleware, BodyTooLarge, RateLimiter, \
     sniff, too_large
+from server.frontend import mount_frontend
 from server.model_info import build_model_info
 from server.schemas import Health, ModelResponse, PredictResponse
 
@@ -30,7 +31,11 @@ log = logging.getLogger('derma')
 # MAX_BODY_BYTES ile sınırlı; eşiği onun üstüne çekince dosya hiç diske düşmez ("görüntü diske yazılmaz").
 # tests/server/test_errors.py diske taşmadığını doğrular.
 MultiPartParser.spool_max_size = MAX_BODY_BYTES + 1
-NOT_READY = 'Model henüz hazır değil. Birkaç saniye sonra tekrar deneyin.'
+NOT_READY = {
+    # Aynı kod (model_hazir_degil), farklı mesaj: kullanıcı beklemeli mi, yoksa beklemenin anlamı yok mu.
+    'loading': 'Model yükleniyor. Birkaç saniye sonra tekrar deneyin.',
+    'failed': 'Model yüklenemedi; sunucu yöneticisinin müdahalesi gerekiyor (ayrıntı sunucu logunda).',
+}
 
 
 class State:
@@ -42,9 +47,11 @@ class State:
         self.status = 'loading'  # loading | ready | failed
 
 
-def create_app(model_dir: str | None = None, baselines_dir: str | None = None, device: str | None = None) -> FastAPI:
+def create_app(model_dir: str | None = None, baselines_dir: str | None = None, device: str | None = None,
+               frontend_dir: str | None = None) -> FastAPI:
     model_dir = model_dir or os.environ.get('DERMA_MODEL_DIR', 'models/final_v1')
     baselines_dir = baselines_dir or os.environ.get('DERMA_BASELINES_DIR', 'baselines/final_v1')
+    frontend_dir = frontend_dir or os.environ.get('DERMA_FRONTEND_DIR', 'frontend/dist')
     device = device or os.environ.get('DERMA_DEVICE', 'auto')
     rate_limit = int(os.environ.get('DERMA_RATE_LIMIT', '10'))  # IP başına dakikada /predict; varsayılan 10
     if rate_limit < 1:
@@ -94,7 +101,7 @@ def create_app(model_dir: str | None = None, baselines_dir: str | None = None, d
     @app.get('/api/model', response_model=ModelResponse)
     def model():
         if state.status != 'ready':
-            raise ApiError(503, 'model_hazir_degil', NOT_READY)
+            raise ApiError(503, 'model_hazir_degil', NOT_READY[state.status])
         return state.model_info
 
     # async + formu kendimiz okuyoruz: `File(...)` parametresi olsaydı FastAPI gövdeyi istek sınırı ve boyut kontrolünden
@@ -103,7 +110,7 @@ def create_app(model_dir: str | None = None, baselines_dir: str | None = None, d
     @app.post('/api/predict', response_model=PredictResponse, dependencies=[Depends(limiter)])
     async def predict(request: Request):
         if state.status != 'ready':
-            raise ApiError(503, 'model_hazir_degil', NOT_READY)
+            raise ApiError(503, 'model_hazir_degil', NOT_READY[state.status])
         length = request.headers.get('content-length', '')
         if length.isdigit() and int(length) > MAX_BODY_BYTES:
             raise too_large()  # gövde hiç okunmadan
@@ -139,6 +146,7 @@ def create_app(model_dir: str | None = None, baselines_dir: str | None = None, d
             **result,
         }
 
+    mount_frontend(app, frontend_dir)  # en sonda: API yolları önce eşleşsin
     return app
 
 

@@ -21,7 +21,7 @@
 | C3: Daha güçlü ön eğitim | **Atlandı** |
 | C4: Final v2 kararı | ✅ Bitti (seçenek B: 5 fold ensemble) |
 | C5: Tek ölçüm ve karşılaştırma | ✅ Bitti: **v1 kalıyor** (commit c9eee16) |
-| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`), W4 frontend mock API ile ✅ (`feature/web`, 2026-11-30); W3 backend: W3a-d ✅, **sıradaki W3e** frontend'i sunma + uçtan uca test + ölçüm |
+| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`), W4 frontend mock API ile ✅ (`feature/web`, 2026-11-30); W3 backend ✅ (W3a-e, 2026-12-01); **sıradaki W5** barındırma |
 | R: Rapor | Bekliyor (**en son iş**) |
 
 ---
@@ -158,15 +158,15 @@ Bitti. Gürültü eşiği ve OOF tahminleri (9.029 görüntü) mevcut.
 - [x] "Emin değilim" kuralı: en yüksek olasılık eşiğin altındaysa uyarı. Eşik val/OOF'ta belirlenir. (`server/rules.py`, W3b; ortak vakalar `tests/server/rule_cases.json`, yüzdeler aşağı yuvarlanır.)
 - [x] Şablon özet metni backend'de üretilir (sabit cümle + CNN sayıları). (W3b)
 - [ ] ~~Analiz sonuçları `analysis_id` ile bellekte 30 dk tutulur~~ → **Sunucu durumsuz** (kullanıcı kararı, 2026-11-30): sonuç tutulmaz, `analysis_id` yalnızca log için; `/chat` sonucu istekte alır. Veritabanı yok. (Hasta kayıtları sunucuya hiç gelmez; tarayıcıda IndexedDB.)
-- [ ] Uç noktalar `/api` altında; FastAPI derlenmiş frontend'i de sunar (tek komut, tek adres).
-- [ ] uvicorn tek işçi (`workers=1`): her işçi modelleri ayrı yükler, 8 GB RAM dolar. README'ye yazılır.
+- [x] Uç noktalar `/api` altında; FastAPI derlenmiş frontend'i de sunar (tek komut, tek adres). (W3e, `server/frontend.py`.)
+- [x] uvicorn tek işçi (`workers=1`): her işçi modelleri ayrı yükler, 8 GB RAM dolar. README'ye yazılır. (W3e)
 - [x] Modeller açılışta bir kez yüklenir, ilk istekten önce ısınma tahmini yapılır. (W3c; yüklenirken `/health` 503.)
 - [x] Testler: kural vakaları frontend `rules.ts` ile ortak; val'de `/predict` olasılıkları = kayıtlı olasılıklar (+ PNG, RGBA, EXIF); eşzamanlılık (paralel iki görüntü, Grad-CAM karışmıyor). (W3c; kilit kaldırılınca kırıldığı görüldü.)
 - [ ] ~~Rapor taslağı uç noktası (PDF)~~ → **PDF tarayıcıda üretilir** (kullanıcı kararı, 2026-11-26): kayıt tarayıcıda olduğu için sunucuya veri gitmez; backend'de rapor uç noktası yok (W4).
 - [ ] Gizlilik: görüntüler **diske kaydedilmez**, işlenip bellekten silinir; EXIF temizlenir; HTTPS.
 - [x] Basit güvenlik: dosya boyutu/türü kontrolü, istek sınırı (IP başına dakikada 10 `/predict`), piksel sınırı. (W3d; `server/limits.py`, `tests/server/test_errors.py`.)
-- [ ] CORS: frontend aynı adresten sunulunca gerekmez (W3e'de doğrulanır).
-- [ ] Tahmin süresi ölçülür (ensemble CPU'da yavaşsa raporlanır). W3e: CPU'da torch iş parçacığı sayısı ve `torch.inference_mode` kontrol edilir; README'de Mac'te Docker'sız hızlı yol (MPS, ~0,25 sn) ve Docker (her yerde, CPU hızında, ~5 sn) ayrımı yazılır (Mac'te Docker MPS kullanamaz).
+- [x] CORS: frontend aynı adresten sunulunca gerekmez; CORS başlığı yok (W3e, uçtan uca testte doğrulandı).
+- [x] Tahmin süresi ölçülür (ensemble CPU'da yavaşsa raporlanır). (W3e: MPS ~0,12 s, CPU ~1,7 s; Grad-CAM `autograd.grad` ile 2,5 s → 0,5 s.) W3e: CPU'da torch iş parçacığı sayısı ve `torch.inference_mode` kontrol edilir; README'de Mac'te Docker'sız hızlı yol (MPS, ~0,25 sn) ve Docker (her yerde, CPU hızında, ~5 sn) ayrımı yazılır (Mac'te Docker MPS kullanamaz).
 
 ## W4. Frontend
 - [x] Teknoloji: React + Vite + TypeScript (kullanıcı onayı, 2026-11-26). Statik derleme; backend ayrı.

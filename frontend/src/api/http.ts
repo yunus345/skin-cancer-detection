@@ -13,7 +13,8 @@ async function request<T>(base: string, path: string, init?: RequestInit): Promi
   if (!res.ok) {
     // api.md: hata gövdesi her zaman { error, message }.
     const body = (await res.json().catch(() => null)) as { error?: ApiErrorCode; message?: string } | null;
-    throw new ApiError(body?.error ?? 'baglanti', body?.message ?? 'Analiz yapılamadı.', res.status);
+    const retry = Number(res.headers.get('Retry-After'));
+    throw new ApiError(body?.error ?? 'baglanti', body?.message ?? 'Analiz yapılamadı.', res.status, retry > 0 ? retry : undefined);
   }
   return res.json() as Promise<T>;
 }

@@ -175,3 +175,4 @@ def test_model_not_ready(tmp_path):
         assert r.status_code == 503 and r.json() == {'status': 'unavailable'}
         for r in (client.get('/api/model'), client.post('/api/predict', files=_image(b'\xff\xd8\xff'))):
             assert r.status_code == 503 and r.json()['error'] == 'model_hazir_degil'
+            assert 'yüklenemedi' in r.json()['message']  # "birkaç saniye sonra" değil: bekleme işe yaramaz

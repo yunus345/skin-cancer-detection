@@ -1,15 +1,16 @@
 // Hasta Kayıtları (Figma 17:723). Kayıtlar yalnızca bu tarayıcıda (IndexedDB); sunucuya hiçbir şey gitmez.
 // Kayıt kaydedildiği modla açılır; /predict cevabı iki modu da içerdiği için diğer mod da gösterilebilir.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api, type Mode, type ModelResponse, type Risk } from '../api';
+import { type Mode, type ModelResponse, type Risk } from '../api';
 import { className, percent, RISK_LABEL } from '../api/format';
 import { chipAnswer, CHIP_LABEL, CHIPS_RESULT, reportMessage, type ChipId } from '../assistant';
 import { AppShell } from '../components/AppShell';
 import { Icon } from '../components/Icon';
 import { LesionImage } from '../components/LesionImage';
-import { Button, IconButton, ListRow, Panel, RiskDot, Segmented, Tag } from '../components/ui';
+import { Button, IconButton, ListRow, ModelWaiting, Panel, RiskDot, Segmented, Tag } from '../components/ui';
+import { useModelInfo } from '../api/useModelInfo';
 import { updateRecord, type Abcde, type RecordEntry } from '../records/db';
 import { groupPatients, initials, type Patient } from '../records/patients';
 import { exportRecords, importFile } from '../records/transfer';
@@ -286,7 +287,7 @@ function RecordColumns(props: Parameters<typeof useRecordView>[0] & { left: Reac
 }
 
 export default function HastaKayitlari() {
-  const [info, setInfo] = useState<ModelResponse | null>(null);
+  const { info, error: infoError } = useModelInfo();
   const { records, error } = useRecords();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -294,9 +295,6 @@ export default function HastaKayitlari() {
   const query = (params.get('ara') ?? '').trim().toLocaleLowerCase('tr');
   const selectedId = params.get('kayit');
 
-  useEffect(() => {
-    api.model().then(setInfo);
-  }, []);
 
   const patients = useMemo(() => groupPatients(records), [records]);
   const visible = patients.filter(
@@ -312,7 +310,7 @@ export default function HastaKayitlari() {
     setParams(next, { replace: true });
   };
 
-  if (!info) return null;
+  if (!info) return <ModelWaiting error={infoError} />;
 
   const left = (
     <>

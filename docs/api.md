@@ -4,7 +4,8 @@ Frontend (React + Vite) ve backend (FastAPI) bu belgeye göre birbirinden bağı
 hazır olana kadar buradaki örnek cevaplarla çalışan sahte (mock) bir istemci kullanır; gerçek API'ye geçiş yalnızca
 temel adresi (`VITE_API_URL`) değiştirmekle olur.
 
-**Yol öneki (2026-11-30):** bütün uç noktalar `/api` altındadır (`/api/health`, `/api/model`, `/api/predict`). Aynı
+**Yol öneki (2026-11-30):** bütün uç noktalar `/api` altındadır (`/api/health`, `/api/model`, `/api/predict`); `/api`
+altında olmayan bir adres `404 { "error": "bulunamadi" }` döner, arayüz sayfasına düşmez. Aynı
 sunucu derlenmiş frontend'i de sunar; önek sayesinde sayfa adresleriyle (`/analiz`, `/kayitlar`) çakışmaz. Frontend
 derlenirken `VITE_API_URL=/api`. Aşağıdaki başlıklarda kısalık için önek yazılmadı.
 
@@ -189,7 +190,7 @@ Mod istekte gönderilmez: iki modun sonucu birlikte döner, frontend seçili mod
 | 413 | `dosya_boyutu` | 10 MB'tan (10 × 1024 × 1024 bayt) büyük, ya da çözünürlük 50 megapikselden büyük (görüntü başlığından, çözmeden; decompression bomb) |
 | 422 | `goruntu_okunamadi` | dosya bozuk ya da çözülemiyor |
 | 429 | `istek_siniri` | istek sınırı aşıldı (IP başına dakikada 10 `/predict`); `Retry-After` başlığı kaç saniye beklenmesi gerektiğini söyler |
-| 503 | `model_hazir_degil` | model yüklenemedi |
+| 503 | `model_hazir_degil` | model yükleniyor (mesaj: birkaç saniye sonra deneyin) ya da yüklenemedi (mesaj: yönetici müdahalesi gerekir) |
 
 **Sunucu işletimi (2026-11-30):**
 - **Tek işçi:** uvicorn `workers=1`. Her işçi iki modeli ayrı yükler; birden fazla işçi 8 GB RAM'i doldurur.

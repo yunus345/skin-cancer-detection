@@ -1,5 +1,6 @@
 // Tek giriş noktası: VITE_API_URL tanımlıysa gerçek backend, değilse mock.
-// Gerçek API'ye geçmek için frontend/.env.local içine VITE_API_URL=http://localhost:8000 yazmak yeterli.
+// npm run dev: mock. npm run dev:api: gerçek backend (.env.api, Vite /api'yi localhost:8000'e yönlendirir).
+// npm run build: gerçek backend (.env.production; FastAPI derlemeyi aynı adresten sunar).
 
 import { httpClient } from './http';
 import { mockClient } from './mock';
