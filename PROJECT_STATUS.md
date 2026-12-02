@@ -101,4 +101,5 @@ ROADMAP sürüm 2 (2026-11-19): A → C → W (web uygulaması) → R (rapor). A
 
 ## Sıradaki tek adım
 
-**`feature/web` → `main` birleştirme ve `web-v1` etiketi** (W5 onayından sonra). Ardından W6 (isteğe bağlı) ya da R.
+W (v1) bitti: `feature/web` → `main` birleşti, etiket `web-v1` (2026-12-02); `main`'de pytest 91, vitest 27, build
+temiz. Sıradaki: **W6 (LLM asistan, isteğe bağlı) mı R (rapor) mı, kullanıcı seçecek.** Fikirler: `IDEAS.md`.
