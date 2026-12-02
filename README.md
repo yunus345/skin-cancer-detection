@@ -241,7 +241,7 @@ python -m server                  # http://127.0.0.1:8000
 ```
 
 Model ağırlıkları (~210 MB) Hugging Face'ten sabit `v1` etiketiyle bir kez iner; açılışta `config.json`'daki md5 ile
-doğrulanır. Sonrasında sunucu internete çıkmaz.
+doğrulanır. Sonrasında sunucu internete çıkmaz (LLM asistanı açıksa yalnızca `/chat` soruları için, aşağıda).
 
 ### 2. Docker
 
@@ -264,6 +264,26 @@ docker run --rm --name derma -p 127.0.0.1:8000:8000 derma-analiz   # http://loca
 - Konteyner root olmayan kullanıcıyla çalışır; `HEALTHCHECK` `/api/health`'e bakar (`docker ps` "healthy" gösterir).
 - Ölçüm (2026-12-02, M serisi Mac, Docker Desktop): açılış ~10 s (Docker'ın ilk açılışında disk soğukken ~1 dk),
   ilk analiz ~15 s, sonrakiler ~1,2-1,8 s; bellek ~0,85 GB. Sonuçlar Docker'sız yolla aynı (uçtan uca test).
+
+### Asistan (LLM, isteğe bağlı)
+
+Analiz ekranındaki asistan anahtarsız da çalışır: öneri butonları şablon cevaplar verir, serbest soru kutusu pasiftir.
+Serbest soru için sunucuyu bir LLM anahtarıyla başlatın (anahtar yalnızca sunucuda durur, tarayıcıya gitmez):
+
+```bash
+export GEMINI_API_KEY=...          # Google AI Studio'dan ücretsiz anahtar; Windows PowerShell: $env:GEMINI_API_KEY="..."
+python -m server                   # log: "LLM asistani: gemini (gemini-3.8-flash)"
+# Docker: docker run --rm -e GEMINI_API_KEY -p 127.0.0.1:8000:8000 derma-analiz
+```
+
+Claude'a geçmek: `pip install anthropic`, `DERMA_LLM_PROVIDER=claude`, `ANTHROPIC_API_KEY`. Asistan teşhis koymaz;
+yalnızca modelin bu analizdeki çıktısını açıklar. Cevaptaki sayılar ve hüküm cümleleri kodla da kontrol edilir
+(ayrıntı: `docs/api.md` "POST /chat").
+
+**Gizlilik.** Soru ve sayısal sonuç seçili sağlayıcıya gider; görüntü ve hasta adı asla gitmez. Gemini'nin ücretsiz
+katmanında içerik Google ürünlerini geliştirmek için kullanılabilir ve insanlar okuyabilir; Google'ın şartları kişisel
+ya da hassas bilgi gönderilmemesini ister. Metin kutusunun altındaki uyarı bunu söyler: soruya hasta adı ya da kişisel
+bilgi yazmayın. Gerçek klinik kullanımda ücretli katman ya da yerel bir model gerekir.
 
 ### Geçici paylaşım linki (Cloudflare quick tunnel)
 
@@ -320,7 +340,8 @@ seçeneği bu yüzden yok; ölçeklemek gerekirse işçi değil ayrı makine / k
 `inference_mode` `no_grad`'a göre ölçülebilir fark getirmedi. Asıl kazanç Grad-CAM'de: yalnızca aktivasyon gradyanını
 hesaplamak (`torch.autograd.grad`) bir haritayı CPU'da 2,5 s'den 0,5 s'ye indirdi, harita birebir aynı.
 
-Ayarlar (ortam değişkeni): `DERMA_RATE_LIMIT` (IP başına dakikada `/predict`, varsayılan 10), `DERMA_DEVICE`
+Ayarlar (ortam değişkeni): `DERMA_RATE_LIMIT` (IP başına dakikada `/predict`, varsayılan 10),
+`DERMA_CHAT_RATE_LIMIT` (dakikada `/chat`, varsayılan 20), `DERMA_LLM_PROVIDER` / `DERMA_LLM_MODEL`, `DERMA_DEVICE`
 (`auto` | `mps` | `cpu`), `DERMA_MODEL_DIR`, `DERMA_FRONTEND_DIR`.
 
 Geliştirme:
@@ -334,6 +355,7 @@ Testler:
 
 ```bash
 pytest tests/server               # kurallar, parity (val: JPEG/PNG/RGBA/EXIF), eşzamanlılık, hata kodları, gerçek IP
+pytest -m live tests/server/test_chat_live.py -s   # gerçek LLM ile asistan (anahtar gerekir, ~1 dk)
 cd frontend && npm test           # aynı kural vakaları (tests/server/rule_cases.json) frontend'de
 bash tests/e2e/run.sh             # tarayıcıda uçtan uca: analiz, sayfa yenileme, 429, 503, açılış (Chrome gerekir)
 ```

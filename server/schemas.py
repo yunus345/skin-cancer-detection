@@ -43,6 +43,13 @@ class Metrics(BaseModel):
     external_test: ExternalTest
 
 
+class AssistantInfo(BaseModel):
+    llm: bool                       # false: anahtar yok, asistan şablon cevaplarla çalışır
+    provider: Literal['gemini', 'claude'] | None = None
+    model: str | None = None
+    notice: str | None = None       # metin kutusunun altındaki gizlilik uyarısı (sağlayıcıya göre)
+
+
 class ModelResponse(BaseModel):
     name: str
     version: str
@@ -52,6 +59,7 @@ class ModelResponse(BaseModel):
     gradcam_note: str
     classes: list[ClassInfo]
     metrics: Metrics
+    assistant: AssistantInfo
 
 
 class ModelRef(BaseModel):
@@ -96,3 +104,11 @@ class PredictResponse(BaseModel):
     gradcam: list[GradcamItem]
     gradcam_model: str
     image_size: ImageSize
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    sources: list[dict]             # W6: her zaman boş (RAG yok)
+    action: None                    # W6: her zaman null (ekranı çipler değiştirir)
+    signature: str                  # HMAC; frontend geçmişte bu cevapla birlikte geri gönderir
+    fallback: bool                  # true: LLM cevabı korumaya takıldı / kesildi / engellendi, şablon özet döndü

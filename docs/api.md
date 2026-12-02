@@ -20,7 +20,10 @@ derlenirken `VITE_API_URL=/api`. Aşağıdaki başlıklarda kısalık için öne
   Veritabanı yok.
 - **Hasta kayıtları sunucuya hiç gelmez.** Hasta adı, ABCDE işaretlemesi ve arşiv tarayıcıda (IndexedDB) tutulur
   (aşağıda "İstemci tarafı kayıt şeması").
-- Gizli bilgi (ör. W6'daki LLM API anahtarı) yalnızca backend'de durur, frontend'e gitmez.
+- Gizli bilgi (W6'daki LLM API anahtarı: `GEMINI_API_KEY` / `ANTHROPIC_API_KEY`) yalnızca backend'de, ortam
+  değişkeninde durur; frontend'e gitmez, loglanmaz.
+- **Dışarıya istek:** sunucu yalnızca LLM anahtarı verildiyse ve yalnızca `/chat`'te dışarıya istek atar (seçili LLM
+  sağlayıcısına). Görüntü ve hasta adı asla gönderilmez; yalnızca sayısal sonuç ve soru gider (aşağıda "Gizlilik").
 - Model: `final_v1` (2 × ConvNeXt-Tiny, kalibre olasılıkların ortalaması). Değerler `models/final_v1/config.json`'dan
   okunur; kodda sabit sayı yazılmaz.
 
@@ -110,9 +113,15 @@ Ayarlar > Model hakkında kartı ve sınıf tablosu için. Sayılar `baselines/f
                        "macro_f1": 0.795, "balanced_accuracy": 0.796, "macro_auc": 0.972,
                        "mel_recall_normal": 0.737, "mel_recall_screening": 0.813,
                        "mel_precision_screening": 0.531 }
-  }
+  },
+  "assistant": { "llm": true, "provider": "gemini", "model": "gemini-3.8-flash",
+                 "notice": "Sorunuz Google Gemini'ye gönderilir; ücretsiz sürümde Google tarafından incelenebilir. Hasta adı ya da kişisel bilgi yazmayın." }
 }
 ```
+
+`assistant` (W6): `llm: false` ise sunucuda LLM anahtarı yoktur (diğer alanlar `null`); asistan şablon cevaplarla
+çalışır, serbest soru kutusu pasif kalır. `notice` metin kutusunun altında aynen gösterilir; metni sağlayıcıya göre
+sunucu verir (frontend yazmaz).
 
 ## `POST /predict`
 
@@ -222,20 +231,21 @@ Mod istekte gönderilmez: iki modun sonucu birlikte döner, frontend seçili mod
 Dermoskopi görüntüsü olup olmadığını anlayan bir algılayıcı **yoktur**; böyle bir hata kodu da yoktur. Frontend yükleme
 alanında "Yalnızca dermoskopi görüntüsü yükleyin" uyarısını gösterir.
 
-## `POST /chat` (W6, şimdiden tanımlı; v1'de backend'de yok)
+## `POST /chat` (W6, RAG yok)
 
-v1'de asistan şablon özet + sabit chip cevaplarıdır ve "Soru yazın…" kutusu pasiftir. Bu uç nokta W6'da açılır.
+Model çıktısını açıklayan asistan (`server/chat.py`, `server/llm.py`). Teşhis koymaz; yalnızca bu analizin sonucunu ve
+kuralları açıklar. Çipler (öneri butonları) LLM'siz şablon cevaplarla çalışmaya devam eder.
 
-**İstek:**
+**İstek** (JSON, en fazla 32 KB):
 
 ```json
 {
-  "result": { "…": "/predict cevabı aynen (görüntüsüz: gradcam alanı boş gönderilir)" },
+  "result": { "probabilities": { "akiec": 0.01, "…": "…" }, "analysis_id": "…" },
   "mode": "tarama",
-  "message": "Melanom olasılığı neden yüksek çıktı?",
+  "message": "Melanom olasılığı neden düşük çıktı?",
   "history": [
-    { "role": "assistant", "content": "Karar: melanom (tarama eşiği %28 aşıldı)..." },
-    { "role": "user", "content": "..." }
+    { "role": "user", "content": "Bu ne demek?" },
+    { "role": "assistant", "content": "…", "signature": "<önceki /chat cevabının signature alanı>" }
   ]
 }
 ```
@@ -243,19 +253,51 @@ v1'de asistan şablon özet + sabit chip cevaplarıdır ve "Soru yazın…" kutu
 **Cevap `200`:**
 
 ```json
-{
-  "answer": "…",
-  "sources": [ { "title": "…", "url": "…" } ],
-  "action": null
-}
+{ "answer": "… Tanı ve tedavi kararı hekime aittir.", "sources": [], "action": null,
+  "signature": "<hmac>", "fallback": false }
 ```
 
-- `action`: `null` ya da `{ "type": "set_mode", "mode": "normal" | "tarama" }` | `{ "type": "toggle_gradcam" }` |
-  `{ "type": "generate_report" }`. Ekranı değiştiren istekler yalnızca bu eylemlerle yapılır.
-- Sunucu durumsuz: sonuç bellekten alınmaz, istekteki `result` kullanılır. Backend `result`'ı şemaya göre doğrular
-  (güvenilmez girdi). LLM'e görüntü gönderilmez; yalnızca yapılandırılmış sonuç gider. Cevaptaki sayılar `result`
-  sayılarıyla aynı olmalı.
-- Hatalar `/predict` ile aynı biçimde.
+- **`result` güvenilmez girdidir.** Yalnızca `probabilities` kullanılır: tam 7 sınıf, her biri 0-1, toplam 1 (± 0,001);
+  değilse `422 sonuc_gecersiz`. Karar, risk ve "emin değil" sunucuda `rules.analyze()` ile yeniden hesaplanır; istekteki
+  `modes`, `most_likely`, `summary` vb. yok sayılır. `gradcam` (görüntü) LLM'e gitmez.
+- **İmzalı geçmiş.** Sunucu her cevabı HMAC-SHA256 ile imzalar (cevap metni + 7 olasılık; anahtar her açılışta
+  rastgele). Frontend cevabı `signature` ile birlikte geçmişte geri gönderir. İmzasız ya da imzası tutmayan asistan
+  mesajı (sahte "bu kesin melanom", başka analizin cevabı, değiştirilmiş metin) ve onun sorusu geçmişten atılır.
+  Frontend'in şablon çip cevapları imzasızdır, LLM'e geçmiş olarak gitmez. Modele en fazla son 6 mesaj gider.
+- **Sınırlar:** soru 1-500 karakter, geçmiş en fazla 20 öğe ve öğe başına 1000 karakter (`422 istek_gecersiz`);
+  gövde 32 KB (`413 istek_boyutu`); IP başına dakikada 20 `/chat` (`429 istek_siniri`, `DERMA_CHAT_RATE_LIMIT`;
+  `/predict` sayacından ayrı). Cevap ~120 kelime (prompt), en fazla 1024 token.
+- **Çıktı korumaları (kodla).** Cevaptaki her yüzde, sonuçtaki olasılıklardan (ekrandaki gibi aşağı yuvarlanmış),
+  eşiklerden ya da dış test melanom yakalama oranlarından biri olmalı; ondalık oran yazılmamalı. Hüküm ("kesinlikle
+  melanom", "kanserdir", "bu kanser değil"), teselli ("endişelenmeyin") ve tedavi / kontrol aralığı kalıpları
+  aranır. Tutmazsa, cevap kesilirse ya da sağlayıcı engellerse LLM cevabı atılır ve şablon özet döner
+  (`fallback: true`). "Tanı ve tedavi kararı hekime aittir." cümlesini cevapta yoksa sunucu ekler.
+- `sources` her zaman `[]`, `action` her zaman `null` (RAG ve ekranı değiştiren araçlar W7'de, isteğe bağlı).
+- **Log:** soru ve cevap metni loglanmaz; yalnızca `analysis_id` (UUID biçimindeyse), koruma sonucu, token sayısı, süre.
+
+**Hatalar** (`{ "error", "message" }`):
+
+| Kod | `error` | Ne zaman |
+|---|---|---|
+| 413 | `istek_boyutu` | gövde 32 KB'tan büyük |
+| 422 | `istek_gecersiz` | JSON bozuk, alan eksik/fazla uzun, `mode` geçersiz, soru boş |
+| 422 | `sonuc_gecersiz` | olasılıklar geçersiz (7 sınıf, 0-1, toplam 1 değil) |
+| 429 | `istek_siniri` | IP başına dakikada 20 `/chat` aşıldı; `Retry-After` |
+| 503 | `model_hazir_degil` | model yükleniyor / yüklenemedi (eşikler model bilgisinden gelir) |
+| 503 | `asistan_kapali` | sunucuda LLM anahtarı yok (`/model` `assistant.llm: false`) |
+| 503 | `asistan_mesgul` | sağlayıcı kotası doldu (sağlayıcıdan 429) |
+| 503 | `asistan_hata` | sağlayıcıya ulaşılamadı ya da hata döndü |
+
+**Sağlayıcı** (`DERMA_LLM_PROVIDER`): `gemini` (varsayılan, `GEMINI_API_KEY`, model `gemini-3.8-flash`, ücretsiz katman)
+ya da `claude` (`ANTHROPIC_API_KEY`, model `claude-haiku-5-5`, `pip install anthropic`). Model `DERMA_LLM_MODEL` ile
+değiştirilebilir. Seçili sağlayıcının anahtarı yoksa `assistant.llm: false`.
+
+**Gizlilik.** Anahtar verildiğinde soru ve sayısal sonuç seçili sağlayıcıya gönderilir; görüntü, Grad-CAM ve hasta adı
+asla gönderilmez. **Gemini ücretsiz katmanında** gönderilen içerik Google ürünlerini geliştirmek için kullanılabilir ve
+insan incelemeciler okuyabilir; Google'ın şartları ücretsiz hizmete hassas, gizli ya da kişisel bilgi gönderilmemesini
+ister (Gemini API Additional Terms, 2026-12-02'de okundu). Bu yüzden metin kutusunun altında `/model` `assistant.notice`
+uyarısı gösterilir. **Gerçek klinik kullanımda ücretli katman (içerik ürün geliştirmede kullanılmaz) ya da yerel bir
+model gerekir;** bu uygulama araştırma prototipidir.
 
 ---
 

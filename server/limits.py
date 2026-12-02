@@ -115,8 +115,8 @@ class RateLimiter:
     Anahtar client_ip(): tünel/ters vekil arkasında gerçek istemci IP'si (bkz. orada).
     """
 
-    def __init__(self, limit: int, window: float = 60.0, clock=time.monotonic):
-        self.limit, self.window, self.clock = limit, window, clock
+    def __init__(self, limit: int, window: float = 60.0, clock=time.monotonic, unit: str = 'analiz'):
+        self.limit, self.window, self.clock, self.unit = limit, window, clock, unit
         self.hits: dict[str, deque[float]] = {}
 
     def check(self, key: str) -> float | None:
@@ -137,5 +137,5 @@ class RateLimiter:
         if retry is not None:
             seconds = max(1, math.ceil(retry))
             raise ApiError(429, 'istek_siniri',
-                           f'Çok fazla istek: dakikada en fazla {self.limit} analiz. {seconds} saniye sonra tekrar deneyin.',
+                           f'Çok fazla istek: dakikada en fazla {self.limit} {self.unit}. {seconds} saniye sonra tekrar deneyin.',
                            headers={'Retry-After': str(seconds)})

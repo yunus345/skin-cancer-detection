@@ -63,3 +63,19 @@ def server():
 @pytest.fixture(scope='session')
 def server_url(server):
     return server[0]
+
+
+# --- canlı LLM testleri (test_chat_live.py) ---------------------------------------------------------------------------
+# Gerçek sağlayıcıya istek atar (ücretsiz kotadan yer, ağ ister). Yalnızca açıkça istenince: pytest -m live
+
+def pytest_configure(config):
+    config.addinivalue_line('markers', 'live: gerçek LLM sağlayıcısına istek atar (pytest -m live)')
+
+
+def pytest_collection_modifyitems(config, items):
+    if 'live' in (config.option.markexpr or ''):
+        return
+    skip = pytest.mark.skip(reason='canlı LLM testi: pytest -m live ile çalıştırın')
+    for item in items:
+        if 'live' in item.keywords:
+            item.add_marker(skip)
