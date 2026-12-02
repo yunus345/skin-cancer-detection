@@ -21,7 +21,7 @@
 | C3: Daha güçlü ön eğitim | **Atlandı** |
 | C4: Final v2 kararı | ✅ Bitti (seçenek B: 5 fold ensemble) |
 | C5: Tek ölçüm ve karşılaştırma | ✅ Bitti: **v1 kalıyor** (commit c9eee16) |
-| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`), W4 frontend mock API ile ✅ (`feature/web`, 2026-11-30); W3 backend ✅ (W3a-e, 2026-12-01); W5 dar kapsam ✅ (Docker + geçici tünel, canlıya alınmadı, 2026-12-02); `main`'e birleşti, `web-v1` ✅; **sıradaki** W6 (isteğe bağlı) ya da R |
+| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`), W4 frontend mock API ile ✅ (`feature/web`, 2026-11-30); W3 backend ✅ (W3a-e, 2026-12-01); W5 dar kapsam ✅ (Docker + geçici tünel, canlıya alınmadı, 2026-12-02); `main`'e birleşti, `web-v1` ✅; **sıradaki** W6 (LLM, RAG yok), sonra R, en son isteğe bağlı RAG (W7) |
 | R: Rapor | Bekliyor (**en son iş**) |
 
 ---
@@ -203,17 +203,25 @@ Aşağıdakiler kalıcı barındırma içindi; ertelendi:
 
 **✅ W (v1) bitti sayılır:** Canlı link çalışıyor, analiz ekranı + LLM'siz asistan hazır.
 
-## W6. Asistan v2: LLM + RAG (isteğe bağlı)
-- [ ] Akış: frontend → `POST /chat {analysis_id, mesaj, geçmiş}` → backend istekteki sonucu doğrular (sunucu durumsuz) → RAG ile 3–5 ilgili paragraf bulunur → LLM'e kurallar + sonuçlar + paragraflar + soru gönderilir → cevap kaynaklarıyla döner.
-- [ ] Ekranı değiştiren istekler LLM araçlarıyla (tool calling) yapılır: `set_mode`, `toggle_gradcam`, `generate_report`.
-- [ ] "Ayrıntılı açıklama iste" butonu eklenir (otomatik değil, tek tıkla).
-- [ ] LLM'e **görüntü gönderilmez**, sadece CNN'in yapılandırılmış çıktısı gönderilir.
-- [ ] Kartlardaki sayılar her zaman CNN'den gelir; LLM'in cevabındaki sayılar backend'in verdiği sayılarla aynı olmalı.
-- [ ] LLM API anahtarı sadece backend'de durur, frontend'e asla gitmez.
-- [ ] Bilgi tabanı: açık erişimli dermoskopi ve klinik kılavuz kaynakları, lisansları kontrol edilir.
-- [ ] Kurallar: sayıları değiştirmez, kendi teşhisini koymaz, her iddia için kaynak gösterir, kaynakta yoksa "kaynağım yok" der.
-- [ ] Değerlendirme: küçük bir soru seti, cevapların kaynaklara sadakati ölçülür (örn. RAGAS).
+## W6. Asistan v2: LLM, küçük kapsam (RAG yok)
+Sıra (2026-12-02, kullanıcı kararı): **W6 (RAG'siz) → R (rapor) → isteğe bağlı RAG (W7)**.
+- [ ] `POST /api/chat`: istekte `/predict` sonucu + soru (sunucu durumsuz); sonuç güvenilmez girdi olarak doğrulanır.
+- [ ] LLM'e **görüntü gönderilmez**, yalnızca sayısal sonuç ve kurallar. Model: Claude Haiku.
+- [ ] Anahtar yalnızca backend'de ortam değişkeninde (`ANTHROPIC_API_KEY`); repoya ve frontend'e girmez. Anahtar yoksa
+  asistan bugünkü şablon cevaplarla çalışır.
+- [ ] Sistem promptu: teşhis koymaz, yalnızca model çıktısını açıklar, sonuçta olmayanı söylemez, emin değilse söyler,
+  her cevapta "tanı hekime aittir".
+- [ ] `/chat`'e istek sınırı; cevap uzunluğu sınırlı. Cevaptaki sayılar sonuçtaki sayılarla aynı olmalı.
+- [ ] Testler: anahtar yokken davranış, kötü niyetli / alakasız soru ("bu kesin kanser mi?"), sonuçla çelişen cevap
+  üretmeme.
 - [ ] Serbest metin kutusu bu aşamada açılır.
+
+## W7. RAG (isteğe bağlı, R bittikten sonra)
+- [ ] RAG ile 3–5 ilgili paragraf bulunur; LLM'e kurallar + sonuç + paragraflar + soru gider; cevap kaynaklarıyla döner.
+- [ ] Bilgi tabanı: açık erişimli dermoskopi ve klinik kılavuz kaynakları, lisansları kontrol edilir.
+- [ ] Kurallar: her iddia için kaynak gösterir, kaynakta yoksa "kaynağım yok" der.
+- [ ] Ekranı değiştiren istekler LLM araçlarıyla (tool calling): `set_mode`, `toggle_gradcam`, `generate_report`.
+- [ ] Değerlendirme: küçük bir soru seti, cevapların kaynaklara sadakati ölçülür (örn. RAGAS).
 
 ---
 
