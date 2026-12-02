@@ -201,8 +201,11 @@ Mod istekte gönderilmez: iki modun sonucu birlikte döner, frontend seçili mod
   görüntü paralel olarak çok kez gönderilir, haritalar tek tek gönderilen sonuçlarla karşılaştırılır.
 - **İstek sınırı:** IP başına dakikada 10 `/predict` (kayan pencere, yalnızca kabul edilen istek sayılır); aşılırsa
   `429 istek_siniri`. `DERMA_RATE_LIMIT` ortam değişkeniyle değiştirilebilir, açılışta etkin değer loglanır. FastAPI
-  dependency'sidir; testler `dependency_overrides` ile kapatır (canlı kodda kapatma bayrağı yok). Ters vekil arkasında
-  (W5) gerçek istemci IP'si için uvicorn `--proxy-headers` gerekir.
+  dependency'sidir; testler `dependency_overrides` ile kapatır (canlı kodda kapatma bayrağı yok).
+- **Hangi IP:** bağlantının adresi. Bağlantı 127.0.0.1 / ::1'den geliyorsa (aynı makinedeki Cloudflare tüneli) gerçek
+  istemci `CF-Connecting-IP`'den, o yoksa `X-Forwarded-For`'un en sağındaki adresten okunur (`client_ip()`). Başka
+  adresten gelen istekte bu başlıklar yok sayılır: istemci kendisi yazıp her istekte başka IP gibi görünebilirdi.
+  uvicorn'un kendi vekil başlığı işleme kapalı (`proxy_headers=False`); karar tek yerde.
 - **Kontrol sırası** (ucuzdan pahalıya, `server/limits.py`): istek sınırı (gövde okunmadan) → model hazır mı →
   `Content-Length` → okunan bayt sayacı (Content-Length yoksa ya da yanlışsa okumayı keser) → dosya türü (ilk baytlar)
   → piksel sınırı (başlık) → çözme → model.

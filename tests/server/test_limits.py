@@ -77,3 +77,65 @@ def test_body_counter_stops_reading_early():
     with pytest.raises(BodyTooLarge):
         asyncio.run(middleware({'type': 'http', 'path': '/api/predict'}, receive, None))
     assert len(asked) == 11  # 11. parçada 10 KB aşıldı, kalan 89 parça okunmadı
+
+
+# --- gerçek istemci IP'si (tünel / ters vekil) --------------------------------------------------------------------------
+
+def _request(peer: str, headers: dict[str, str] | None = None):
+    from starlette.requests import Request
+
+    raw = [(k.lower().encode(), v.encode()) for k, v in (headers or {}).items()]
+    return Request({'type': 'http', 'client': (peer, 50000), 'headers': raw})
+
+
+def test_client_ip_from_trusted_proxy():
+    from server.limits import client_ip
+
+    assert client_ip(_request('127.0.0.1', {'CF-Connecting-IP': '198.51.100.7'})) == '198.51.100.7'
+    assert client_ip(_request('::1', {'CF-Connecting-IP': '2001:db8::1'})) == '2001:db8::1'
+    # X-Forwarded-For: en sağdaki (vekilin eklediği); soldaki istemcinin uydurması olabilir
+    assert client_ip(_request('127.0.0.1', {'X-Forwarded-For': '1.2.3.4, 198.51.100.7'})) == '198.51.100.7'
+    # İkisi birden: Cloudflare'in kendi yazdığı başlık önce
+    assert client_ip(_request('127.0.0.1', {'CF-Connecting-IP': '198.51.100.7', 'X-Forwarded-For': '9.9.9.9'})) == '198.51.100.7'
+    # Başlık yok (yerelde tarayıcı): bağlantının adresi
+    assert client_ip(_request('127.0.0.1')) == '127.0.0.1'
+    # IP olmayan değer yok sayılır
+    assert client_ip(_request('127.0.0.1', {'CF-Connecting-IP': 'x' * 500})) == '127.0.0.1'
+
+
+def test_client_ip_ignores_headers_from_untrusted_peer():
+    """Doğrudan bağlanan istemci başlığı kendisi yazar: güvenilmez, bağlantının adresi kullanılır."""
+    from server.limits import client_ip
+
+    for headers in ({'CF-Connecting-IP': '198.51.100.7'}, {'X-Forwarded-For': '198.51.100.7'}):
+        assert client_ip(_request('203.0.113.9', headers)) == '203.0.113.9'
+
+
+def _limited_app(tmp_path):
+    """Model yüklenemeyen uygulama: sınırlayıcı modelden önce çalışır, model gerekmez (sınır içi 503, aşınca 429)."""
+    from server.main import create_app
+
+    return create_app(model_dir=str(tmp_path / 'yok'))
+
+
+def test_spoofed_header_cannot_bypass_limit(tmp_path):
+    """Her istekte başka CF-Connecting-IP yazan doğrudan istemci: yine de 11. istekte 429."""
+    from fastapi.testclient import TestClient
+
+    with TestClient(_limited_app(tmp_path), client=('203.0.113.9', 50000)) as client:
+        codes = [client.post('/api/predict', headers={'CF-Connecting-IP': f'198.51.100.{i}'}).status_code
+                 for i in range(11)]
+    assert codes == [503] * 10 + [429]
+
+
+def test_tunnel_users_have_separate_limits(tmp_path):
+    """Tünel arkası: hepsi 127.0.0.1'den gelir. A kotasını bitirince B etkilenmez; A, X-Forwarded-For'un solunu
+    değiştirerek de kaçamaz."""
+    from fastapi.testclient import TestClient
+
+    with TestClient(_limited_app(tmp_path), client=('127.0.0.1', 50000)) as client:
+        post = lambda h: client.post('/api/predict', headers=h).status_code  # noqa: E731
+        a = [post({'X-Forwarded-For': f'10.0.0.{i}, 198.51.100.7'}) for i in range(11)]
+        b = post({'CF-Connecting-IP': '198.51.100.8'})
+    assert a == [503] * 10 + [429]
+    assert b == 503  # 429 değil: kendi kotası

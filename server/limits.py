@@ -5,6 +5,7 @@ Hepsi modele gitmeden, ucuzdan pahalıya sırayla: istek sınırı (gövde okunm
 """
 from __future__ import annotations
 
+import ipaddress
 import math
 import time
 from collections import deque
@@ -74,6 +75,36 @@ class BodyLimitMiddleware:
         await self.app(scope, counted_receive, send)
 
 
+# Yalnızca bu adreslerden gelen istekte vekil başlıklarına güvenilir. Cloudflare tüneli (cloudflared) aynı makinede
+# (ya da Docker'da aynı ağ alanında) çalışır ve sunucuya 127.0.0.1'den bağlanır.
+TRUSTED_PROXIES = frozenset({'127.0.0.1', '::1'})
+
+
+def client_ip(request: Request) -> str:
+    """İstek sınırının anahtarı: isteği gerçekte gönderen IP.
+
+    Tünel arkasında her isteğin TCP bağlantısı cloudflared'den (127.0.0.1) gelir; yalnızca ona bakılsa herkes tek IP
+    sayılır ve bir kişi herkesin kotasını bitirir. Gerçek IP'yi vekil başlıkla iletir. Ama başlığı istemci de yazabilir:
+    doğrudan bağlanan biri her istekte farklı CF-Connecting-IP yazıp sınırı atlatırdı. Bu yüzden başlık yalnızca
+    bağlantı güvenilen vekilden geldiyse okunur.
+
+    - CF-Connecting-IP: Cloudflare kendisi yazar, istemcinin gönderdiğini ezer.
+    - X-Forwarded-For: listenin EN SAĞI (güvenilen vekilin eklediği); soldakileri istemci uydurmuş olabilir.
+    - IP olarak çözülemeyen değer yok sayılır (sözlüğe rastgele uzun anahtar girmesin).
+    """
+    peer = request.client.host if request.client else 'bilinmiyor'
+    if peer not in TRUSTED_PROXIES:
+        return peer
+    candidates = [request.headers.get('cf-connecting-ip', ''),
+                  request.headers.get('x-forwarded-for', '').rsplit(',', 1)[-1]]
+    for value in candidates:
+        try:
+            return str(ipaddress.ip_address(value.strip()))
+        except ValueError:
+            continue
+    return peer
+
+
 class RateLimiter:
     """IP başına kayan pencere: son `window` saniyede en fazla `limit` istek. Yalnızca kabul edilen istek sayılır.
 
@@ -81,8 +112,7 @@ class RateLimiter:
     kodda bayrak yok. async: olay döngüsünde tek iş parçacığında çalışır, ayrıca kilit gerekmez. Bellekte tutulur:
     tek işçi olduğu için doğru; sunucu yeniden başlayınca sayaçlar sıfırlanır.
 
-    Not (W5): ters vekil (reverse proxy) arkasında request.client.host vekilin adresidir, herkes tek IP görünür.
-    Barındırırken uvicorn --proxy-headers / --forwarded-allow-ips ayarlanmalı.
+    Anahtar client_ip(): tünel/ters vekil arkasında gerçek istemci IP'si (bkz. orada).
     """
 
     def __init__(self, limit: int, window: float = 60.0, clock=time.monotonic):
@@ -103,7 +133,7 @@ class RateLimiter:
         return None
 
     async def __call__(self, request: Request):
-        retry = self.check(request.client.host if request.client else 'bilinmiyor')
+        retry = self.check(client_ip(request))
         if retry is not None:
             seconds = max(1, math.ceil(retry))
             raise ApiError(429, 'istek_siniri',

@@ -160,6 +160,24 @@ def test_rate_limit_11th_request(server):
         limiter.hits.clear()
 
 
+def test_rate_limit_per_tunnel_client(server):
+    """Gerçek uvicorn, cloudflared gibi 127.0.0.1'den bağlanan istemci: CF-Connecting-IP başına ayrı kota.
+    (uvicorn proxy_headers=False: bağlantı adresini değiştirmez, karar client_ip()'de.)"""
+    url, app = server
+    limiter = app.state.derma.limiter
+    override = app.dependency_overrides.pop(limiter)
+    try:
+        a = {'CF-Connecting-IP': '198.51.100.7'}
+        codes = [httpx.post(f'{url}/api/predict', data={'x': '1'}, headers=a, timeout=60).status_code for _ in range(11)]
+        assert codes == [400] * 10 + [429]
+        b = httpx.post(f'{url}/api/predict', data={'x': '1'}, headers={'CF-Connecting-IP': '198.51.100.8'}, timeout=60)
+        assert b.status_code == 400  # 429 değil: başka kullanıcı, kendi kotası
+        assert set(limiter.hits) == {'198.51.100.7', '198.51.100.8'}
+    finally:
+        app.dependency_overrides[limiter] = override
+        limiter.hits.clear()
+
+
 # --- 503: model yüklenemedi -------------------------------------------------------------------------------------------
 
 def test_model_not_ready(tmp_path):

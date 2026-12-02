@@ -38,7 +38,8 @@ def server():
     app = create_app()
     app.dependency_overrides[app.state.derma.limiter] = lambda: None
     port = _free_port()
-    server = uvicorn.Server(uvicorn.Config(app, host='127.0.0.1', port=port, log_level='warning'))
+    server = uvicorn.Server(uvicorn.Config(app, host='127.0.0.1', port=port, log_level='warning',
+                                          proxy_headers=False))  # server/__main__.py ile aynı
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     url = f'http://127.0.0.1:{port}'
