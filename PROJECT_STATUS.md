@@ -96,8 +96,9 @@ ROADMAP sürüm 2 (2026-11-19): A → C → W (web uygulaması) → R (rapor). A
   yükleme diske düşmez. `pytest tests/server` 80 test.
 - [x] W3e FastAPI arayüzü de sunar (`python -m server`, tek adres), Vite `dev:api` proxy, uçtan uca tarayıcı testi
   (`bash tests/e2e/run.sh`: analiz, yenileme, 429, 503, açılış), ölçüm (MPS ~0,12 s, CPU ~1,7 s), README.
+- [x] W5 dar kapsam (2026-12-02, canlıya alınmadı): tünel arkasında gerçek IP (W5a, `pytest tests/server` 91 test),
+  CPU Dockerfile + `.gitattributes` + README Mac/Windows/tünel/Olmazsa (W5b). Konteynerde uçtan uca test geçti.
 
 ## Sıradaki tek adım
 
-**W5 barındırma**: Dockerfile (CPU), geçici paylaşım linki, HTTPS, ters vekil arkasında gerçek IP (`--proxy-headers`);
-sonra `feature/web` → `main` ve `web-v1` etiketi.
+**`feature/web` → `main` birleştirme ve `web-v1` etiketi** (W5 onayından sonra). Ardından W6 (isteğe bağlı) ya da R.

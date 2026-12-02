@@ -21,7 +21,7 @@
 | C3: Daha güçlü ön eğitim | **Atlandı** |
 | C4: Final v2 kararı | ✅ Bitti (seçenek B: 5 fold ensemble) |
 | C5: Tek ölçüm ve karşılaştırma | ✅ Bitti: **v1 kalıyor** (commit c9eee16) |
-| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`), W4 frontend mock API ile ✅ (`feature/web`, 2026-11-30); W3 backend ✅ (W3a-e, 2026-12-01); **sıradaki W5** barındırma |
+| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`), W4 frontend mock API ile ✅ (`feature/web`, 2026-11-30); W3 backend ✅ (W3a-e, 2026-12-01); W5 dar kapsam ✅ (Docker + geçici tünel, canlıya alınmadı, 2026-12-02); **sıradaki** `main`'e birleştirme + `web-v1` |
 | R: Rapor | Bekliyor (**en son iş**) |
 
 ---
@@ -182,6 +182,14 @@ Bitti. Gürültü eşiği ve OOF tahminleri (9.029 görüntü) mevcut.
 - [x] JSON dışa/içe aktarma ("İsimleri çıkar"), EXIF temizliği (canvas'tan yeniden kodlama, test edildi), Ayarlar (localStorage).
 
 ## W5. Canlıya alma
+**Kapsam daraltıldı (2026-12-02, kullanıcı kararı): canlıya alınmıyor.** Yapılan:
+- [x] Dockerfile (CPU; arm64 + amd64 derlenebilir), ağırlıklar HF `v1`'den imaja; `.dockerignore` izin listesi; `.gitattributes` (LF).
+- [x] Geçici paylaşım: Cloudflare quick tunnel komutu README'de (HTTPS Cloudflare'den).
+- [x] Tünel arkasında gerçek IP: `CF-Connecting-IP` / `X-Forwarded-For` yalnızca 127.0.0.1'den güvenilir (`client_ip()`), testli.
+- [x] Bellek ve süre ölçüldü (MPS ~0,12 s; CPU ~1,7 s; Docker ~1,2-1,8 s, ~0,85 GB).
+- [x] README: Docker'sız (Mac MPS) ve Docker; Mac/Windows adımları; "Olmazsa".
+
+Aşağıdakiler kalıcı barındırma içindi; ertelendi:
 - [ ] **İlk iş: barındırma seçeneklerini güncel olarak kontrol et.** Temmuz 2026'dan beri kullanıcı raporlarına göre Hugging Face'te Gradio ve Docker Space'ler ücretsiz CPU'da PRO istiyor (17 Kasım'da Gradio Space HTTP 402 verdi). Sadece statik Space'ler ücretsiz.
 - [ ] **Backend seçenekleri** (karar kullanıcıda):
   - HF PRO (ücretli, en kolay).
