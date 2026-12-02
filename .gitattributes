@@ -1,0 +1,19 @@
+# Satır sonları her işletim sisteminde LF. Windows'ta git varsayılan olarak CRLF'e çevirebilir; CRLF'li bir shell betiği
+# ya da Dockerfile satırı Linux konteynerinde "\r: command not found" gibi hatalar verir.
+* text=auto eol=lf
+
+# İkili dosyalar: satır sonu dönüşümü ve diff yok
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.pt binary
+*.pth binary
+*.npy binary
+*.npz binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.zip binary
