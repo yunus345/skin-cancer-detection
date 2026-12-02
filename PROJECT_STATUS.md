@@ -1,6 +1,6 @@
 # Proje Durumu
 
-Son güncelleme: 2026-11-19. Ayrıntılı plan: [ROADMAP.md](ROADMAP.md). Denetim raporu (2026-10-26, üzerine
+Son güncelleme: 2026-11-30. Ayrıntılı plan: [ROADMAP.md](ROADMAP.md). Denetim raporu (2026-10-26, üzerine
 yazılmaz): [docs/AUDIT_2026-10-26.md](docs/AUDIT_2026-10-26.md). Deney geçmişi: [EXPERIMENTS.md](EXPERIMENTS.md).
 
 ## Nerede kaldık
@@ -81,7 +81,24 @@ A'dan kalanlar (B'yi bekletmez):
 
 **Aşama C (v2) bitti.**
 
+## Aşama W (web) durumu
+
+ROADMAP sürüm 2 (2026-11-19): A → C → W (web uygulaması) → R (rapor). A ve C bitti.
+
+- [x] W0 tasarım: `docs/design/DESIGN.md` (Figma "Arayüz v3 (onaylı)"), W1 sözleşme: `docs/api.md`.
+- [x] W4 frontend, mock API ile (`feature/web`, React + Vite + TS): Giriş (demo), Yeni Analiz, Hasta Kayıtları
+  (IndexedDB, JSON dışa/içe aktarma, isimsiz seçeneği), Ayarlar, PDF rapor (tarayıcıda). EXIF temizliği test edildi.
+- [x] Analiz ekranında sabit uyarı (W3a, 2026-11-30). API sözleşmesi: `/api` öneki, durumsuz sunucu, tek işçi.
+- [x] W3b kurallar `server/rules.py` + ortak vakalar `tests/server/rule_cases.json` (pytest + vitest).
+- [x] W3c FastAPI `/api/health`, `/api/model`, `/api/predict` (`python -m server`). Testler: parity (val, PNG, RGBA,
+  EXIF), eşzamanlılık. `pytest tests/server` 60 test.
+- [x] W3d hata kodları (400/413/415/422/429/503), piksel sınırı 50 MP, istek sınırı (`DERMA_RATE_LIMIT`, varsayılan 10),
+  yükleme diske düşmez. `pytest tests/server` 80 test.
+- [x] W3e FastAPI arayüzü de sunar (`python -m server`, tek adres), Vite `dev:api` proxy, uçtan uca tarayıcı testi
+  (`bash tests/e2e/run.sh`: analiz, yenileme, 429, 503, açılış), ölçüm (MPS ~0,12 s, CPU ~1,7 s), README.
+- [x] W5 dar kapsam (2026-12-02, canlıya alınmadı): tünel arkasında gerçek IP (W5a, `pytest tests/server` 91 test),
+  CPU Dockerfile + `.gitattributes` + README Mac/Windows/tünel/Olmazsa (W5b). Konteynerde uçtan uca test geçti.
+
 ## Sıradaki tek adım
 
-**ROADMAP sürüm 2 (2026-11-19): A → C → W (web uygulaması) → R (rapor).** A ve C bitti. Sıradaki: **W0 tasarım (kod yok)**:
-ilham panosu, yerleşim, mockup, tasarım kuralları. Açık küçük karar: etiket adları (`v1` var; `v1.0` / `v2.0` eklensin mi).
+**`feature/web` → `main` birleştirme ve `web-v1` etiketi** (W5 onayından sonra). Ardından W6 (isteğe bağlı) ya da R.

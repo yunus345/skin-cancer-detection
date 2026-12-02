@@ -1,0 +1,320 @@
+/* Ortak küçük bileşenler (DESIGN.md "Bileşenler"). Köşe yuvarlaklığı 0 global stilde. */
+
+/* Buton/Siyah ve Buton/Açık: yükseklik 46, yan dolgu 22, 14.5 px Medium */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 22px;
+  font-size: 14.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.button.large {
+  height: 54px;
+}
+.button.block {
+  width: 100%;
+}
+.siyah {
+  background: var(--metin);
+  color: var(--beyaz);
+}
+.acik {
+  background: var(--acik);
+  color: var(--metin);
+}
+.button:disabled {
+  opacity: 0.45;
+}
+
+/* İkon butonu: 46 siyah/açık, 36 beyaz */
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.iconButton.s46 {
+  width: 46px;
+  height: 46px;
+}
+.iconButton.s36 {
+  width: 36px;
+  height: 36px;
+}
+.iconButton.beyaz {
+  background: var(--beyaz);
+}
+
+/* Chip (asistan önerisi) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px 7px 10px;
+  background: var(--beyaz);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Etiket: nötr / vurgu / uyarı / koyu */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tag.notr {
+  background: var(--acik);
+  color: var(--metin-2);
+}
+.tag.vurgu {
+  background: var(--vurgu);
+  color: var(--vurgu-metin);
+}
+.tag.uyari {
+  background: var(--uyari-zemin);
+  color: var(--uyari-metin);
+}
+.tag.koyu {
+  background: var(--koyu-etiket);
+  color: var(--cizgi);
+}
+
+/* Segment seçici (mod, tarih, Ayarlar) */
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--kart);
+}
+.segment {
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--metin-2);
+  white-space: nowrap;
+}
+.segment[aria-pressed='true'] {
+  background: var(--metin);
+  color: var(--beyaz);
+}
+
+/* Panel (kart): başlık + alt başlık + sağda eylem */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  background: var(--kart);
+  min-width: 0;
+}
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 0 6px 4px;
+}
+.panelTitle {
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.17px;
+}
+.panelSub {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--metin-2);
+}
+
+/* Liste satırı: küçük resim 40 + ad + alt satır + risk noktası */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 7px 10px 7px 7px;
+  text-align: left;
+}
+.row[aria-current='true'] {
+  background: var(--beyaz);
+  box-shadow: var(--golge-satir);
+}
+.thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  background: var(--cizgi);
+  overflow: hidden;
+}
+.thumb img.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rowText {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.rowTitle {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.rowSub {
+  font-size: 12.5px;
+  color: var(--metin-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Risk noktası (8 px) ve tablo noktası (7 px) */
+.dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%; /* nokta: tek istisna, Figma'da da daire */
+}
+.dot.small {
+  width: 7px;
+  height: 7px;
+}
+.dusuk {
+  background: var(--risk-dusuk);
+}
+.orta {
+  background: var(--risk-orta);
+}
+.yuksek {
+  background: var(--risk-yuksek);
+}
+.kapali {
+  background: var(--metin-3);
+}
+
+/* Model rozeti */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 12px;
+  background: var(--kart);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Anahtar (toggle) 46 × 28: gerçek checkbox, yalnızca görünüşü değişir (klavye ve ekran okuyucu çalışır). */
+.switch {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 46px;
+  height: 28px;
+}
+.switch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.switchTrack {
+  position: absolute;
+  inset: 0;
+  background: var(--acik);
+  pointer-events: none;
+}
+.switchKnob {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%; /* Figma'da topuz yuvarlak */
+  background: var(--beyaz);
+  box-shadow: 0 1px 2px rgba(26, 23, 13, 0.2);
+  pointer-events: none;
+}
+.switch input:checked ~ .switchTrack {
+  background: var(--metin);
+}
+.switch input:checked ~ .switchKnob {
+  left: 22px;
+}
+.switch input:focus-visible ~ .switchTrack {
+  outline: 2px solid var(--metin);
+  outline-offset: 2px;
+}
+
+/* Kaydırıcı 180 px, 6 px ray: gerçek range input */
+.slider {
+  width: 180px;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+.slider::-webkit-slider-runnable-track {
+  height: 6px;
+  background: linear-gradient(to right, var(--metin) var(--dolu), var(--acik) var(--dolu));
+}
+.slider::-moz-range-track {
+  height: 6px;
+  background: var(--acik);
+}
+.slider::-moz-range-progress {
+  height: 6px;
+  background: var(--metin);
+}
+.slider::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border: 2px solid var(--metin);
+  border-radius: 50%;
+  background: var(--beyaz);
+  appearance: none;
+}
+.slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--metin);
+  border-radius: 50%;
+  background: var(--beyaz);
+}
+
+/* /model beklenirken tam sayfa durum kutusu (useModelInfo) */
+.waiting {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px 16px;
+  text-align: center;
+  background: var(--zemin);
+}
+.waitingTitle {
+  font-size: 16px;
+  font-weight: 600;
+}
+.waitingText {
+  max-width: 420px;
+  font-size: 13.5px;
+  color: var(--metin-2);
+}

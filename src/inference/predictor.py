@@ -64,11 +64,15 @@ class Predictor:
         tarama = self.mel_idx if probs[self.mel_idx] >= self.mel_threshold else normal
         return {'normal': self.labels[normal], 'tarama': self.labels[tarama]}
 
-    def gradcam(self, pil_image, class_name: str | None = None) -> tuple[np.ndarray, str]:
+    def gradcam(self, pil_image, class_name: str | None = None,
+                size: tuple[int, int] | None = None) -> tuple[np.ndarray, str]:
         """Grad-CAM: modelin `class_name` skorunu en cok hangi bolgelerin artirdigi. Varsayilan sinif:
         ensemble'in normal karari. Tek uye uzerinde hesaplanir (config 'gradcam.member').
 
-        Doner: (orijinal goruntu boyutunda 0-1 arasi isi haritasi (H, W), sinif adi).
+        `size` (genislik, yukseklik): haritanin cikti boyutu; verilmezse orijinal goruntu boyutu. Web API
+        uzun kenari 512 px ile sinirlar; buyuk fotografta once dev boyuta buyutup sonra kucultmek bosa is.
+
+        Doner: (0-1 arasi isi haritasi (H, W), sinif adi).
         """
         member = self.config['gradcam']['member']
         model = self.models[member]
@@ -79,28 +83,29 @@ class Predictor:
 
         saved = {}
 
-        # Ileri geciste son asamanin ciktisini (N, 768, 12, 12) ve ona gelen gradyani yakaliyoruz.
+        # Ileri geciste son asamanin ciktisini (N, 768, 12, 12) yakaliyoruz.
         # Dikkat: forward hook bir deger dondururse katmanin ciktisi onunla DEGISIR; bu yuzden None doner.
         def keep_activation(module, inputs, output):
             saved['act'] = output
-            output.register_hook(lambda grad: saved.__setitem__('grad', grad))
 
         handle = layer.register_forward_hook(keep_activation)
         try:
             image = self.transform(pil_image.convert('RGB')).unsqueeze(0).to(self.device)
             with torch.enable_grad():
                 score = model(image)[0, class_idx]  # softmax oncesi logit: diger siniflardan bagimsiz
-                model.zero_grad()
-                score.backward()
+                # Yalnizca skorun aktivasyona gore gradyani. score.backward() butun modelin ~28M parametresinin
+                # gradyanini da hesapliyordu (kullanilmiyordu): CPU'da 2.5 s -> 0.5 s, harita birebir ayni
+                # (2026-12-01 olcumu, tests/server/test_gradcam.py).
+                grad, = torch.autograd.grad(score, saved['act'])
         finally:
             handle.remove()
 
         # Her kanalin agirligi = o kanalin gradyaninin uzaysal ortalamasi ("bu harita skoru ne kadar artiriyor").
-        weights = saved['grad'].mean(dim=(2, 3), keepdim=True)
+        weights = grad.mean(dim=(2, 3), keepdim=True)
         cam = torch.relu((weights * saved['act']).sum(dim=1))[0]  # sadece skoru ARTIRAN bolgeler
         cam = cam / (cam.max() + 1e-8)
         # Model goruntuyu kareye sikistirilmis gordu; harita orijinal en-boy oranina geri geriliyor.
-        width, height = pil_image.size
+        width, height = size or pil_image.size
         cam = torch.nn.functional.interpolate(cam[None, None], size=(height, width), mode='bilinear',
                                               align_corners=False)[0, 0]
         return cam.detach().cpu().numpy(), class_name

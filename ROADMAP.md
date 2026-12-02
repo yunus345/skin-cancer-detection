@@ -21,7 +21,7 @@
 | C3: Daha güçlü ön eğitim | **Atlandı** |
 | C4: Final v2 kararı | ✅ Bitti (seçenek B: 5 fold ensemble) |
 | C5: Tek ölçüm ve karşılaştırma | ✅ Bitti: **v1 kalıyor** (commit c9eee16) |
-| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`); **sıradaki W4** frontend iskeleti (mock API, `feature/web`) |
+| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`), W4 frontend mock API ile ✅ (`feature/web`, 2026-11-30); W3 backend ✅ (W3a-e, 2026-12-01); W5 dar kapsam ✅ (Docker + geçici tünel, canlıya alınmadı, 2026-12-02); **sıradaki** `main`'e birleştirme + `web-v1` |
 | R: Rapor | Bekliyor (**en son iş**) |
 
 ---
@@ -143,7 +143,7 @@ Bitti. Gürültü eşiği ve OOF tahminleri (9.029 görüntü) mevcut.
 
 ## W1. API sözleşmesi
 - [x] `POST /predict` girdisi (görüntü + mod) ve çıktısı (`analysis_id`, sınıflar, olasılıklar, risk, emin değilim bayrağı, Grad-CAM, model sürümü, şablon özet metni) JSON şeması olarak `docs/api.md`'ye yazılır. (2026-11-26: iki modun sonucu birlikte döner; risk kuralı, `GET /health`, `GET /model`, IndexedDB kayıt şeması da orada.)
-- [x] `POST /chat` (W6 için, şimdiden tanımlanır): girdi `{analysis_id, mesaj, geçmiş}`, çıktı `{cevap, kaynaklar, eylem}`. `eylem` örnekleri: `set_mode`, `toggle_gradcam`, `generate_report`.
+- [x] `POST /chat` (W6 için, şimdiden tanımlanır): girdi `{analysis_id, mesaj, geçmiş}` (2026-11-30: durumsuz sunucu, `analysis_id` yerine `/predict` sonucu istekte), çıktı `{cevap, kaynaklar, eylem}`. `eylem` örnekleri: `set_mode`, `toggle_gradcam`, `generate_report`.
 - [ ] Frontend ve backend bu sözleşmeye göre bağımsız geliştirilir.
 
 ## W2. Model paketleme
@@ -153,28 +153,43 @@ Bitti. Gürültü eşiği ve OOF tahminleri (9.029 görüntü) mevcut.
 - [ ] Model değiştirmek sadece config/ağırlık değişikliği olmalı, kod değişikliği değil.
 
 ## W3. Backend (FastAPI)
-- [ ] `/predict` uç noktası, sözleşmeye uygun.
-- [ ] Grad-CAM (ensemble ise: tek model mi, ortalama mı, kararı yazılır). (Karar: yalnızca seed 42; iki modun karar sınıfı için ayrı harita, `docs/api.md`.)
-- [ ] "Emin değilim" kuralı: en yüksek olasılık eşiğin altındaysa uyarı. Eşik val/OOF'ta belirlenir.
-- [ ] Şablon özet metni backend'de üretilir (sabit cümle + CNN sayıları).
-- [ ] Analiz sonuçları `analysis_id` ile **bellekte** kısa süre tutulur (ör. 30 dk), sonra silinir. Veritabanı yok. (Hasta kayıtları sunucuya hiç gelmez; tarayıcıda IndexedDB.)
+- [x] `/predict` uç noktası, sözleşmeye uygun. (`server/main.py`, `service.py`, şema `schemas.py`; W3c. Hata kodları W3d.)
+- [x] Grad-CAM (ensemble ise: tek model mi, ortalama mı, kararı yazılır). (Karar: yalnızca seed 42; iki modun karar sınıfı için ayrı harita, `docs/api.md`.)
+- [x] "Emin değilim" kuralı: en yüksek olasılık eşiğin altındaysa uyarı. Eşik val/OOF'ta belirlenir. (`server/rules.py`, W3b; ortak vakalar `tests/server/rule_cases.json`, yüzdeler aşağı yuvarlanır.)
+- [x] Şablon özet metni backend'de üretilir (sabit cümle + CNN sayıları). (W3b)
+- [ ] ~~Analiz sonuçları `analysis_id` ile bellekte 30 dk tutulur~~ → **Sunucu durumsuz** (kullanıcı kararı, 2026-11-30): sonuç tutulmaz, `analysis_id` yalnızca log için; `/chat` sonucu istekte alır. Veritabanı yok. (Hasta kayıtları sunucuya hiç gelmez; tarayıcıda IndexedDB.)
+- [x] Uç noktalar `/api` altında; FastAPI derlenmiş frontend'i de sunar (tek komut, tek adres). (W3e, `server/frontend.py`.)
+- [x] uvicorn tek işçi (`workers=1`): her işçi modelleri ayrı yükler, 8 GB RAM dolar. README'ye yazılır. (W3e)
+- [x] Modeller açılışta bir kez yüklenir, ilk istekten önce ısınma tahmini yapılır. (W3c; yüklenirken `/health` 503.)
+- [x] Testler: kural vakaları frontend `rules.ts` ile ortak; val'de `/predict` olasılıkları = kayıtlı olasılıklar (+ PNG, RGBA, EXIF); eşzamanlılık (paralel iki görüntü, Grad-CAM karışmıyor). (W3c; kilit kaldırılınca kırıldığı görüldü.)
 - [ ] ~~Rapor taslağı uç noktası (PDF)~~ → **PDF tarayıcıda üretilir** (kullanıcı kararı, 2026-11-26): kayıt tarayıcıda olduğu için sunucuya veri gitmez; backend'de rapor uç noktası yok (W4).
 - [ ] Gizlilik: görüntüler **diske kaydedilmez**, işlenip bellekten silinir; EXIF temizlenir; HTTPS.
-- [ ] Basit güvenlik: dosya boyutu/türü kontrolü, CORS sadece kendi frontend adresine açık, istek sınırı (rate limit).
-- [ ] Tahmin süresi ölçülür (ensemble CPU'da yavaşsa raporlanır).
+- [x] Basit güvenlik: dosya boyutu/türü kontrolü, istek sınırı (IP başına dakikada 10 `/predict`), piksel sınırı. (W3d; `server/limits.py`, `tests/server/test_errors.py`.)
+- [x] CORS: frontend aynı adresten sunulunca gerekmez; CORS başlığı yok (W3e, uçtan uca testte doğrulandı).
+- [x] Tahmin süresi ölçülür (ensemble CPU'da yavaşsa raporlanır). (W3e: MPS ~0,12 s, CPU ~1,7 s; Grad-CAM `autograd.grad` ile 2,5 s → 0,5 s.) W3e: CPU'da torch iş parçacığı sayısı ve `torch.inference_mode` kontrol edilir; README'de Mac'te Docker'sız hızlı yol (MPS, ~0,25 sn) ve Docker (her yerde, CPU hızında, ~5 sn) ayrımı yazılır (Mac'te Docker MPS kullanamaz).
 
 ## W4. Frontend
 - [x] Teknoloji: React + Vite + TypeScript (kullanıcı onayı, 2026-11-26). Statik derleme; backend ayrı.
-- [ ] W0'daki mockup ve tasarım kurallarına göre.
-- [ ] Sabit uyarılar: "Araştırma amaçlıdır, tanı aracı değildir. Gerçek hasta görüntüsü yüklemeyin."
-- [ ] Model sürümü ve test metrikleri "Model hakkında" bölümünde.
-- [ ] Telefon genişliğinde de kullanılabilir (sütunlar alt alta).
+- [x] W0'daki mockup ve tasarım kurallarına göre (`docs/design/DESIGN.md`).
+- [x] Sabit uyarılar: "Araştırma amaçlıdır, tanı aracı değildir. Gerçek hasta görüntüsü yüklemeyin." (analiz ekranı, 2026-11-30)
+- [x] Model sürümü ve test metrikleri "Model hakkında" bölümünde (Ayarlar, sağ kart).
+- [x] Telefon genişliğinde de kullanılabilir (sütunlar alt alta).
 - [ ] **Yerleşim (mockup'a göre):** sol sütun örnek vakalar + oturum bilgisi; orta sütun analiz başlığı, görüntü + Grad-CAM, en olası 3 sınıf paneli, metrik kartları (risk seviyesi, melanom olasılığı + eşik çizgisi, modelin kararlılığı); sağ sütun asistan paneli + model performans tablosu.
-- [ ] **Asistan v1 (LLM'siz):** şablon özet mesajı + öneri butonları. Butonlar sabit cevaplar ve sabit eylemler (mod değiştir, Grad-CAM aç/kapat, rapor taslağı) tetikler. Serbest metin kutusu yok. ("Soru yazın…" kutusu tasarımda var, W6'ya kadar pasif.)
-- [ ] **Hasta kayıtları:** analiz + hasta adı + ABCDE işaretlemesi + küçük resim IndexedDB'de; Hasta Kayıtları'nda "Kayıtlar yalnızca bu tarayıcıda saklanır." notu.
-- [ ] **Giriş:** "Demo girişi" doğrudan Yeni Analiz'e gider, gerçek kimlik doğrulama yok. Ayarlar'da "Oturum zaman aşımı" yok.
+- [x] **Asistan v1 (LLM'siz):** şablon özet mesajı + öneri butonları. Butonlar sabit cevaplar ve sabit eylemler (mod değiştir, Grad-CAM aç/kapat, rapor taslağı) tetikler. Serbest metin kutusu yok. ("Soru yazın…" kutusu tasarımda var, W6'ya kadar pasif.)
+- [x] **Hasta kayıtları:** analiz + hasta adı + ABCDE işaretlemesi + küçük resim IndexedDB'de; Hasta Kayıtları'nda "Kayıtlar yalnızca bu tarayıcıda saklanır." notu.
+- [x] **Giriş:** "Demo girişi" doğrudan Yeni Analiz'e gider, gerçek kimlik doğrulama yok. Ayarlar'da "Oturum zaman aşımı" yok.
+- [x] **PDF rapor** tarayıcıda (`@react-pdf/renderer`, dinamik import, Geist TTF gömülü), "İsimsiz" seçeneği; dosya adında hasta adı yok (2026-11-30).
+- [x] JSON dışa/içe aktarma ("İsimleri çıkar"), EXIF temizliği (canvas'tan yeniden kodlama, test edildi), Ayarlar (localStorage).
 
 ## W5. Canlıya alma
+**Kapsam daraltıldı (2026-12-02, kullanıcı kararı): canlıya alınmıyor.** Yapılan:
+- [x] Dockerfile (CPU; arm64 + amd64 derlenebilir), ağırlıklar HF `v1`'den imaja; `.dockerignore` izin listesi; `.gitattributes` (LF).
+- [x] Geçici paylaşım: Cloudflare quick tunnel komutu README'de (HTTPS Cloudflare'den).
+- [x] Tünel arkasında gerçek IP: `CF-Connecting-IP` / `X-Forwarded-For` yalnızca 127.0.0.1'den güvenilir (`client_ip()`), testli.
+- [x] Bellek ve süre ölçüldü (MPS ~0,12 s; CPU ~1,7 s; Docker ~1,2-1,8 s, ~0,85 GB).
+- [x] README: Docker'sız (Mac MPS) ve Docker; Mac/Windows adımları; "Olmazsa".
+
+Aşağıdakiler kalıcı barındırma içindi; ertelendi:
 - [ ] **İlk iş: barındırma seçeneklerini güncel olarak kontrol et.** Temmuz 2026'dan beri kullanıcı raporlarına göre Hugging Face'te Gradio ve Docker Space'ler ücretsiz CPU'da PRO istiyor (17 Kasım'da Gradio Space HTTP 402 verdi). Sadece statik Space'ler ücretsiz.
 - [ ] **Backend seçenekleri** (karar kullanıcıda):
   - HF PRO (ücretli, en kolay).
@@ -189,7 +204,7 @@ Bitti. Gürültü eşiği ve OOF tahminleri (9.029 görüntü) mevcut.
 **✅ W (v1) bitti sayılır:** Canlı link çalışıyor, analiz ekranı + LLM'siz asistan hazır.
 
 ## W6. Asistan v2: LLM + RAG (isteğe bağlı)
-- [ ] Akış: frontend → `POST /chat {analysis_id, mesaj, geçmiş}` → backend sonuçları bellekten alır → RAG ile 3–5 ilgili paragraf bulunur → LLM'e kurallar + sonuçlar + paragraflar + soru gönderilir → cevap kaynaklarıyla döner.
+- [ ] Akış: frontend → `POST /chat {analysis_id, mesaj, geçmiş}` → backend istekteki sonucu doğrular (sunucu durumsuz) → RAG ile 3–5 ilgili paragraf bulunur → LLM'e kurallar + sonuçlar + paragraflar + soru gönderilir → cevap kaynaklarıyla döner.
 - [ ] Ekranı değiştiren istekler LLM araçlarıyla (tool calling) yapılır: `set_mode`, `toggle_gradcam`, `generate_report`.
 - [ ] "Ayrıntılı açıklama iste" butonu eklenir (otomatik değil, tek tıkla).
 - [ ] LLM'e **görüntü gönderilmez**, sadece CNN'in yapılandırılmış çıktısı gönderilir.

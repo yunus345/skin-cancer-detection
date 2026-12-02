@@ -196,6 +196,148 @@ SHARE=1 python app.py    # geçici herkese açık link (72 saat, bilgisayar aç�
 Yerelde `models/final_v1/` yoksa (`python -m src.inference.package_model` ile üretilir) model Hugging Face'ten,
 sabit `v1` etiketiyle indirilir: [emreozkn/skin-lesion-convnext-v1](https://huggingface.co/emreozkn/skin-lesion-convnext-v1).
 
+## Web uygulaması (FastAPI + React)
+
+Araştırma amaçlıdır, tanı aracı değildir. Gerçek hasta görüntüsü yüklemeyin. Sözleşme: [`docs/api.md`](docs/api.md),
+tasarım: [`docs/design/DESIGN.md`](docs/design/DESIGN.md).
+
+Tek komut, tek adres: FastAPI hem `/api/...` uç noktalarını hem derlenmiş arayüzü sunar (CORS gerekmez). Açılışta
+modeller bir kez yüklenir ve ısınma tahmini yapılır (~5-20 s); bu sırada arayüz "Analiz sunucusu bekleniyor" gösterir
+ve hazır olunca kendiliğinden açılır. İki yol var:
+
+| Yol | Ne zaman | Bir analiz |
+|---|---|---|
+| 1. Docker'sız | Mac'te hızlı demo (Apple GPU, MPS); geliştirme | Mac MPS ~0,12 s, CPU ~1,7 s |
+| 2. Docker | Python/Node kurmadan, her işletim sisteminde aynı | CPU ~1,7 s (Mac'te de) |
+
+Docker Mac'te bir Linux sanal makinesinde çalışır ve MPS'i kullanamaz: her yerde çalışır ama CPU hızındadır.
+(Ölçüm 2026-12-01, M serisi Mac, 600×450 görüntü, tahmin + bir Grad-CAM.)
+
+### 1. Docker'sız
+
+Gerekenler: Python 3.13 (test edilen sürüm), Node.js 22+ (arayüzü bir kez derlemek için), git.
+
+**Mac** (Terminal, repo kökünde):
+
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt -r requirements-server.txt
+python -c "from huggingface_hub import snapshot_download as d; d('emreozkn/skin-lesion-convnext-v1', revision='v1', local_dir='models/final_v1', allow_patterns=['config.json', '*.pt'])"
+cd frontend && npm ci && npm run build && cd ..
+python -m server                  # http://127.0.0.1:8000, MPS otomatik seçilir
+```
+
+**Windows** (PowerShell, repo kökünde). `hf/space_requirements.txt` CPU'luk torch'u kurar; Windows'ta GPU yoksa
+CUDA'lı paket (~2 GB) gereksizdir.
+
+```powershell
+py -3.13 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r hf/space_requirements.txt -r requirements-server.txt
+python -c "from huggingface_hub import snapshot_download as d; d('emreozkn/skin-lesion-convnext-v1', revision='v1', local_dir='models/final_v1', allow_patterns=['config.json', '*.pt'])"
+cd frontend; npm ci; npm run build; cd ..
+python -m server                  # http://127.0.0.1:8000
+```
+
+Model ağırlıkları (~210 MB) Hugging Face'ten sabit `v1` etiketiyle bir kez iner; açılışta `config.json`'daki md5 ile
+doğrulanır. Sonrasında sunucu internete çıkmaz.
+
+### 2. Docker
+
+Gerekenler: Docker Desktop (Windows'ta WSL 2 arka ucuyla). Python, Node ya da ağırlık indirmek gerekmez: imaj
+derlenirken arayüz derlenir ve ağırlıklar Hugging Face'ten (`v1`) imaja girer.
+
+Mac (Terminal) ve Windows (PowerShell) için komutlar aynı:
+
+```bash
+docker build -t derma-analiz .                              # ilk sefer ~10 dk; imaj ~2,9 GB
+docker run --rm --name derma -p 127.0.0.1:8000:8000 derma-analiz   # http://localhost:8000
+```
+
+- `-p 127.0.0.1:8000:8000`: port yalnızca bu bilgisayarda açılır. `-p 8000:8000` aynı ağdaki herkese açar.
+- İmaj CPU içindir; arm64 (Apple Silicon, ARM sunucular) ve amd64 (çoğu Windows/Linux PC) için derlenebilir.
+  `docker build` bulunduğu makinenin mimarisini derler. İmaj bir kayıt defterinde yayınlanacaksa ikisi birden:
+  `docker buildx build --platform linux/amd64,linux/arm64 -t <kayıt>/derma-analiz:web-v1 --push .`
+  Şu an hazır imaj yayınlanmıyor, herkes kendi makinesinde derler. Yalnızca arm64 derlemesi denendi; hazır imaj
+  yayınlanırsa amd64 için ayrıca derlenip denenmeli.
+- Konteyner root olmayan kullanıcıyla çalışır; `HEALTHCHECK` `/api/health`'e bakar (`docker ps` "healthy" gösterir).
+- Ölçüm (2026-12-02, M serisi Mac, Docker Desktop): açılış ~10 s (Docker'ın ilk açılışında disk soğukken ~1 dk),
+  ilk analiz ~15 s, sonrakiler ~1,2-1,8 s; bellek ~0,85 GB. Sonuçlar Docker'sız yolla aynı (uçtan uca test).
+
+### Geçici paylaşım linki (Cloudflare quick tunnel)
+
+Bilgisayardaki uygulamayı başkalarına HTTPS linkiyle göstermek için; hesap gerekmez. Link geçicidir (her açılışta
+değişir), bilgisayar ve komut açık kaldıkça çalışır, erişim kontrolü yoktur: linki bilen herkes kullanabilir. Sınır
+IP başına dakikada 10 analizdir. Gerçek hasta görüntüsü yüklenmemeli.
+
+`cloudflared` kurulumu: Mac `brew install cloudflared`, Windows `winget install --id Cloudflare.cloudflared`.
+
+```bash
+# Docker'sız: sunucu açıkken ikinci terminalde
+cloudflared tunnel --url http://127.0.0.1:8000
+# Docker: cloudflared'i uygulama konteynerinin ağında çalıştır (aşağıdaki nota bakın)
+docker run --rm --network container:derma cloudflare/cloudflared tunnel --url http://127.0.0.1:8000
+```
+
+Çıktıdaki `https://<rastgele>.trycloudflare.com` adresi paylaşılır; HTTPS'i Cloudflare sağlar. Kapatmak: Ctrl+C.
+
+**Gerçek istemci IP'si.** Tünel arkasında her istek sunucuya cloudflared'den, yani 127.0.0.1'den gelir. Yalnızca
+buna bakılsa herkes tek kullanıcı sayılır ve biri herkesin kotasını bitirir. Sunucu bu yüzden 127.0.0.1'den gelen
+istekte gerçek IP'yi `CF-Connecting-IP` başlığından (yoksa `X-Forwarded-For`'un en sağından) okur. Başka adresten
+gelen istekte bu başlıklar yok sayılır, yoksa doğrudan bağlanan biri her istekte başka IP yazıp sınırı atlatırdı
+(`server/limits.py` `client_ip()`). Docker'da cloudflared'in `--network container:derma` ile aynı ağda çalışması bu
+yüzden: konteynere dışarıdan (`-p`) gelen bağlantı Docker'ın ağ geçidi adresinden gelir, 127.0.0.1'den değil.
+
+### Olmazsa
+
+- **Python sürümü.** `python --version` 3.13 değilse: Mac `brew install python@3.13`, Windows `winget install
+  Python.Python.3.13`. `No matching distribution found for torch==...` hatası çoğunlukla Python sürümünün desteklenmediğini
+  (ya da Windows'ta 32 bit Python) gösterir.
+- **PATH.** `python`/`py`/`npm` "tanınmıyor" (`not recognized`, `command not found`): kurulumdan sonra terminali
+  kapatıp açın. Windows'ta Python kurulumunda "Add python.exe to PATH" işaretli olmalı; `python` Microsoft Store'u
+  açıyorsa Ayarlar > Uygulamalar > Uygulama yürütme diğer adları'ndan `python.exe` kapatılır.
+- **Windows'ta sanal ortam açılmıyor.** `running scripts is disabled on this system`:
+  `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, sonra `.venv\Scripts\Activate.ps1`.
+- **Windows'ta torch.** CUDA'lı dev paketi inmesin diye `hf/space_requirements.txt` kullanılır (CPU dizini). `import
+  torch` sırasında `OSError: [WinError 126]` / `c10.dll` hatası: Microsoft Visual C++ Redistributable (x64) eksiktir,
+  kurulup terminal yeniden açılır.
+- **Satır sonları.** Repo `.gitattributes` ile LF'e sabit. Windows'ta repo bu dosya eklenmeden önce klonlandıysa ve
+  `bash` betikleri `\r: command not found` veriyorsa: `git rm --cached -r . && git reset --hard` (yerel değişiklik
+  yokken).
+- **Port dolu.** `address already in use`: `python -m server --port 8001` (Docker: `-p 127.0.0.1:8001:8000`).
+- **Docker derlemesinde ağ hatası** (`Failed to resolve`, `not enough bytes`): tekrar çalıştırın; indirilen paketler
+  önbellekte kalır, baştan inmez.
+
+### Notlar
+
+**Tek işçi (`workers=1`), bilinçli.** Her uvicorn işçisi ayrı bir süreçtir ve iki modeli kendi belleğine yükler
+(CPU'da açılışta ~1 GB, sonra ~0,6 GB). 8 GB RAM'li makinede birkaç işçi belleği doldurur; ayrıca model çağrıları
+zaten bir kilitle sıraya girer (Grad-CAM ortak modele hook takar), paralel işçi hız kazandırmaz. `--workers`
+seçeneği bu yüzden yok; ölçeklemek gerekirse işçi değil ayrı makine / konteyner eklenir.
+
+**CPU.** torch varsayılan 4 iş parçacığı (performans çekirdekleri) en hızlısı, 8'e çıkarmak kazandırmıyor;
+`inference_mode` `no_grad`'a göre ölçülebilir fark getirmedi. Asıl kazanç Grad-CAM'de: yalnızca aktivasyon gradyanını
+hesaplamak (`torch.autograd.grad`) bir haritayı CPU'da 2,5 s'den 0,5 s'ye indirdi, harita birebir aynı.
+
+Ayarlar (ortam değişkeni): `DERMA_RATE_LIMIT` (IP başına dakikada `/predict`, varsayılan 10), `DERMA_DEVICE`
+(`auto` | `mps` | `cpu`), `DERMA_MODEL_DIR`, `DERMA_FRONTEND_DIR`.
+
+Geliştirme:
+
+```bash
+cd frontend && npm run dev        # mock API ile, backend gerekmez (http://localhost:5173)
+python -m server & cd frontend && npm run dev:api   # gerçek backend; Vite /api'yi :8000'e yönlendirir
+```
+
+Testler:
+
+```bash
+pytest tests/server               # kurallar, parity (val: JPEG/PNG/RGBA/EXIF), eşzamanlılık, hata kodları, gerçek IP
+cd frontend && npm test           # aynı kural vakaları (tests/server/rule_cases.json) frontend'de
+bash tests/e2e/run.sh             # tarayıcıda uçtan uca: analiz, sayfa yenileme, 429, 503, açılış (Chrome gerekir)
+```
+
 ## Dizin yapısı
 
 - `src/data/`: manifest oluşturma (tekrar eden görüntüleri temizler), lezyon bazlı bölme, doğrulama,
@@ -203,6 +345,8 @@ sabit `v1` etiketiyle indirilir: [emreozkn/skin-lesion-convnext-v1](https://hugg
 - `src/training/train.py`: iki fazlı transfer learning.
 - `src/evaluation/`: metrikler, logit önbellekleme, ensemble, tarif dondurma, iç ve dış test.
 - `src/inference/`: model paketleme, `Predictor` (tahmin ve Grad-CAM), paket doğrulaması, "emin değilim" eşiği.
+- `server/`: web API (FastAPI): kurallar, model servisi, sınırlar, frontend sunumu. `frontend/`: React arayüzü.
+  `tests/server/`, `tests/e2e/`: backend ve tarayıcı testleri. `Dockerfile`: CPU imajı.
 - `app.py`, `assets/examples/`: Gradio demosu ve örnek görüntüler. `hf/`: Hugging Face model kartı ve Space betiği.
 - `docs/`: bağımsız denetim raporu (2026-10-26).
 - `baselines/final_v1/`: final tarif ve bütün sonuçları (ilk bakılacak yer). Yanındaki iki klasör final modelin

@@ -1,0 +1,116 @@
+/* Hasta Kayıtları (Figma 17:723). Ortak parçalar Analiz.module.css'ten gelir; burada yalnızca bu ekrana özgü olanlar. */
+
+.patients {
+  flex: 1;
+  min-height: 240px;
+}
+.count {
+  font-size: 12.5px;
+  color: var(--metin-2);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.filter {
+  padding: 7px 13px;
+  background: var(--beyaz);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.filter[aria-pressed='true'] {
+  background: var(--metin);
+  color: var(--beyaz);
+}
+
+.initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 58px;
+  height: 58px;
+  background: var(--vurgu);
+  color: var(--vurgu-metin);
+  font-size: 18px;
+  font-weight: 600;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.dataNote {
+  padding: 0 4px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--metin-2);
+}
+.anonymize {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 0 4px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.anonymize input {
+  accent-color: var(--metin);
+}
+.dataButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 6px;
+}
+.dataButtons button {
+  padding: 0 10px;
+}
+.dataMessage {
+  margin-top: 6px;
+  padding: 8px 10px;
+  background: var(--beyaz);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.dataMessage.error {
+  background: var(--uyari-zemin);
+  color: var(--uyari-metin);
+}
+
+.historyRow {
+  cursor: pointer;
+}
+.historyRow[aria-current='true'] td {
+  font-weight: 600;
+}
+.historyNote {
+  padding: 4px 4px 0;
+  font-size: 11.5px;
+  color: var(--metin-2);
+}
+
+.empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 360px;
+  text-align: center;
+}
+.emptyTitle {
+  font-size: 17px;
+  font-weight: 500;
+}
+.emptyText {
+  max-width: 360px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--metin-2);
+}

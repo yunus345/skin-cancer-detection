@@ -6,6 +6,30 @@ Yerleşim fikri başka bir üründen ilham aldı; renkler, ikonlar, metinler biz
 
 Frontend bu belgeye göre yazılır. Figma'ya tekrar bakmak gerekmesin diye ölçüler buraya geçirildi.
 
+## Figma'dan farklar (kullanıcı kararları, Figma güncellenmedi)
+
+- **Uygulama adı yok (2026-11-26):** "Derma Analiz" yazısı hiçbir ekranda yok; logo yerinde yalnızca halka ikonu
+  (`icons/logo.svg`). Tarayıcı sekmesi başlığı: **"Cilt lezyonu analizi"**. (Kod içindeki `derma-analiz` depolama
+  anahtarları yalnızca teknik ad, ekranda görünmez.)
+- **Demo hekim profili (2026-11-26):** "Dr. Ayşe Demir / AD" yerine **"Dr. Y. Emre Özkan"**, avatar **"YÖ"**, alt yazı
+  "Demo hesabı". Mock veriler ve PDF şablonu da bu adı kullanır (`frontend/src/demo.ts` → `DOCTOR`).
+- **Hasta adı gösterimi (2026-11-26):** her kelimenin baş harfi büyük, Türkçe kurala göre (`toLocaleUpperCase('tr-TR')`,
+  "i" → "İ"). Kayıtta hekimin yazdığı hal değişmez.
+- **Ayarlar:** "Asistan" ve "Gizlilik ve veri" bölümleri bilgi satırları içerir (Figma'da yalnızca "Analiz varsayılanları"
+  çizili); Gizlilik kartında "API anahtarı sunucuda" maddesi yerine "Görüntüler EXIF'ten arındırılır" (v1'de LLM yok).
+- **Hasta Kayıtları:** "Bu tarayıcıdaki kayıtlar" paneli (JSON dışa/içe aktarma, "İsimleri çıkar" seçeneği) eklendi.
+- **Gizlilik, isimsiz ≠ anonim (2026-11-30):** "İsimleri çıkar" ve PDF'teki "İsimsiz" seçeneği adı kayıt numarasıyla
+  değiştirir; bu takma addır (pseudonymous), anonim değildir: numara klinik kaydıyla eşleşince kişiye dönülür, fotoğraf
+  (dövme, iz) ve tarih-saat de kişiyi daraltabilir. Bu yüzden arayüzde "İsimsiz" yazar, hiçbir yerde "Anonim" yazmaz.
+- **PDF rapor (2026-11-30):** Hasta Kayıtları başlığında "PDF rapor" butonu + "İsimsiz" seçeneği; Yeni Analiz'de kayıttan
+  sonra "Rapor taslağı" çipi aynı raporu (isimli) indirir. Tek sayfa A4, Geist gömülü. İçerik: hasta (ya da "İsimsiz
+  (Kayıt #0003)"), kayıt no, tarih, hekim, mod; orijinal fotoğraf + "Grad-CAM: <sınıf> için" + ABCDE işaretlemesi; karar,
+  en olası sınıf, risk ve nedeni + genel kural, tarama uyarısı (eşik aşıldıysa), diğer modun kararı (tek satır); 7 sınıf;
+  model sürümü, eşikler, dış test, seed 42 notu; altta "Karar destek amaçlıdır, tanı hekime aittir." Rapor kaydın
+  kaydedildiği modla üretilir. Dosya adında ve PDF metadata'sında hasta adı yoktur (`rapor-0003.pdf`).
+- Giriş ekranı demo (buton "Demo girişi", alanlar isteğe bağlı), Ayarlar'da oturum zaman aşımı yok, akiec adı, risk
+  skalası renkleri, 7 sınıflık tablo, karar ile en olası sınıfın ayrı gösterimi: ayrıntılar aşağıda ve "Adım 2" bölümünde.
+
 ## Ekranlar
 
 | # | Ekran | Figma node | Görüntü |
@@ -71,7 +95,7 @@ Giriş ekranı sol paneli: `linear-gradient(124deg, #D0CBC0 0%, #E3E1DA 36%, #EC
 | Form başlığı | 36 px Medium, −1.44 px | "Tekrar hoş geldiniz" |
 | Metrik değeri | 42 px Medium, satır 1.05, −1.68 px | "Orta", "%38" |
 | Sayfa başlığı | 23 px Medium, −0.69 px | "Analiz #0142" |
-| Logo yazısı | 21 px Medium, −0.63 px | "Derma Analiz" |
+| ~~Logo yazısı~~ | ~~21 px Medium~~ | Kaldırıldı (bkz. "Figma'dan farklar") |
 | Panel başlığı | 17 px Medium, −0.17 px | "Son analizler" |
 | Menü sekmesi | 15 px (aktif Medium, pasif Regular) | |
 | Gövde / satır adı | 14–14.5 px | buton 14.5 px Medium |

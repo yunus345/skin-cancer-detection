@@ -1,0 +1,691 @@
+/* Yeni Analiz (Figma 17:390 boş, 17:30 sonuç). Ölçüler DESIGN.md'den. */
+
+/* ---------- Başlık kartı ---------- */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  background: var(--kart);
+}
+.headerThumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 58px;
+  height: 58px;
+  overflow: hidden;
+  background: var(--beyaz);
+}
+.headerThumb img.thumbPhoto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.headerText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.headerTitleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap; /* dar alanda etiket başlığın altına iner, eylemlerin altında kalmaz */
+  gap: 4px 8px;
+}
+.headerTitle {
+  font-size: 23px;
+  font-weight: 500;
+  letter-spacing: -0.69px;
+  white-space: nowrap;
+}
+.dateRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dateIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: var(--beyaz);
+}
+.smallLabel {
+  font-size: 11.5px;
+  color: var(--metin-2);
+}
+.smallValue {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nameInput {
+  width: 160px;
+  height: 46px;
+  padding: 0 16px;
+  border: 0;
+  outline: 0;
+  background: var(--beyaz);
+  font-size: 14px;
+}
+.nameInput::placeholder {
+  color: var(--metin-3);
+}
+.nameInput:disabled {
+  opacity: 0.6;
+}
+.header {
+  flex-wrap: wrap;
+}
+.saveError {
+  flex-basis: 100%;
+  padding: 8px 10px;
+  background: var(--uyari-zemin);
+  color: var(--uyari-metin);
+  font-size: 12.5px;
+}
+
+/* ---------- Görüntü alanı ---------- */
+.imageArea {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.imageTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.imageRow {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+.imageRow.result {
+  align-items: flex-end; /* sonuçta sınıf kartı fotoğrafın alt hizasında (Figma 17:30) */
+}
+
+/* Fotoğraf / yükleme kutusu: 356 × 476 */
+.photoBox,
+.dropzone {
+  position: relative;
+  flex: 0 0 356px;
+  height: 476px;
+  overflow: hidden;
+}
+.photoBox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--kart);
+  border: 1px solid var(--foto-cerceve);
+}
+.heatmapLabel {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1.5px dashed var(--kesikli-cerceve);
+  box-shadow: var(--golge-yukleme);
+  text-align: center;
+}
+.dropzone.over {
+  border-color: var(--metin);
+  background: var(--beyaz);
+}
+.dropIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  background: var(--metin);
+}
+.dropTitle {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.4px;
+}
+.dropText {
+  max-width: 250px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--metin-2);
+}
+.dropButtons {
+  display: flex;
+  gap: 8px;
+}
+.fileError {
+  padding: 8px 10px;
+  background: var(--uyari-zemin);
+  color: var(--uyari-metin);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+/* Yükleniyor / sunucu hatası kutusu (Figma'da yok; DESIGN.md "Durumlar") */
+.statusBox {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 290px;
+  padding: 18px 20px;
+  background: var(--kart);
+  text-align: center;
+}
+.statusIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  background: var(--acik);
+}
+.statusTitle {
+  font-size: 15px;
+  font-weight: 500;
+}
+.statusText {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--metin-2);
+}
+
+/* Açılır kart: "Nasıl çalışır?" ve "Olası sınıflar" (300 px, beyaz, gölge) */
+.floatCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 0 0 300px;
+  padding: 8px;
+  background: var(--beyaz);
+  box-shadow: var(--golge-kart);
+}
+.floatHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 4px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--metin-2);
+}
+.decision {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 8px 8px;
+}
+.decisionMain {
+  font-size: 15px;
+  font-weight: 500;
+}
+.decisionSub {
+  font-size: 12px;
+  color: var(--metin-2);
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 10px 10px;
+  background: var(--kart);
+}
+.step.dark {
+  background: var(--menu);
+  color: var(--beyaz);
+}
+.stepNo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  background: var(--beyaz);
+  border: 1px solid var(--cizgi);
+  color: var(--metin);
+  font-size: 12px;
+  font-weight: 500;
+}
+.step.dark .stepNo {
+  border-color: var(--beyaz);
+}
+.stepText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.stepTitle {
+  font-size: 14px;
+  font-weight: 500;
+}
+.stepSub {
+  font-size: 11.5px;
+  color: var(--metin-2);
+}
+.step.dark .stepSub {
+  color: var(--koyu-metin-2);
+}
+.stepValue {
+  font-size: 15px;
+  font-weight: 500;
+}
+.cardButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding-top: 2px;
+}
+.cardButtons button {
+  padding: 0 10px;
+}
+
+/* ---------- Metrik kartları ---------- */
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--kart-arasi);
+  flex: 1;
+}
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  background: var(--kart);
+  min-width: 0;
+}
+.metricHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--metin-2);
+}
+.metricValue {
+  font-size: 42px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -1.68px;
+}
+.metricValue.empty {
+  color: var(--metin-3);
+}
+.spacer {
+  flex: 1;
+  min-height: 8px;
+}
+.scale {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.scale span {
+  height: 20px;
+  background: var(--acik);
+}
+.scale .dusuk {
+  background: rgba(143, 168, 118, 0.3);
+}
+.scale .orta {
+  background: rgba(212, 174, 92, 0.3);
+}
+.scale .yuksek {
+  background: rgba(208, 88, 79, 0.3);
+}
+.scale .dusuk.on {
+  background: var(--risk-dusuk);
+}
+.scale .orta.on {
+  background: var(--risk-orta);
+}
+.scale .yuksek.on {
+  background: var(--risk-yuksek);
+}
+.bar {
+  position: relative;
+  height: 20px;
+  background: var(--acik);
+}
+.barFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--melanom);
+}
+.barThreshold {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 28px;
+  background: var(--metin);
+}
+.screenNote {
+  padding: 8px 10px;
+  background: var(--uyari-zemin);
+  color: var(--uyari-metin);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.caption {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--metin-2);
+}
+
+/* Sabit uyarı şeridi (Disclaimer): başlığın hemen altında, ince tek satır (~32 px); kaydırmadan görünür. */
+.disclaimer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 6px 14px;
+  background: var(--kart);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* ---------- Sınıf olasılıkları tablosu ---------- */
+.table {
+  width: 100%;
+  padding: 4px 12px;
+  background: var(--beyaz);
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.table th {
+  padding: 9px 0;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--metin-3);
+  text-align: left;
+  border-bottom: 1px solid var(--cizgi);
+}
+.table td {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--cizgi);
+}
+.table th + th,
+.table td + td {
+  padding-left: 10px; /* sütunlar birbirine yapışmasın */
+}
+.table tr:last-child td {
+  border-bottom: 0;
+}
+.table th:first-child,
+.table td:first-child {
+  padding-left: 12px;
+  font-weight: 500;
+}
+.table th:last-child,
+.table td:last-child {
+  padding-right: 12px;
+  text-align: right;
+}
+.typeCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tableHint {
+  font-size: 12.5px;
+  color: var(--metin-2);
+}
+
+/* ---------- Asistan ---------- */
+.assistant {
+  flex: 1;
+  min-height: 420px;
+  gap: 12px;
+}
+.assistantHead {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.assistantIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: var(--metin);
+}
+.assistantTitle {
+  font-size: 16px;
+  font-weight: 500;
+}
+.assistantSub {
+  font-size: 12px;
+  color: var(--metin-2);
+}
+.messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 6px;
+  overflow-y: auto;
+}
+.emptyChat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+.emptyChatIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  background: var(--beyaz);
+}
+.emptyChatTitle {
+  font-size: 15px;
+  font-weight: 500;
+}
+.emptyChatText {
+  max-width: 250px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--metin-2);
+}
+.msgBot {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.msgBotIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  background: var(--metin);
+}
+.bubble {
+  max-width: 300px;
+  padding: 10px 13px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  background: var(--beyaz);
+}
+.msgUser {
+  align-self: flex-end;
+  max-width: 240px;
+  padding: 10px 13px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  background: var(--menu);
+  color: var(--beyaz);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 6px;
+  background: var(--beyaz);
+}
+.askPlus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  background: var(--kart);
+  opacity: 0.6;
+}
+.ask input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 14px;
+}
+.ask input::placeholder {
+  color: var(--metin-3);
+}
+.askSend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: var(--pasif-buton);
+}
+
+/* ---------- Hekim kontrol listesi ---------- */
+.checklist {
+  flex: 1;
+  gap: 12px;
+}
+.checkBox {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 14px;
+  background: var(--beyaz);
+}
+.checkTitle {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.checkItem {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  color: var(--metin-2);
+  cursor: pointer;
+}
+.checkItem input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.checkMark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  background: var(--beyaz);
+  border: 1.5px solid var(--onay-cerceve);
+}
+.checkItem input:checked + .checkMark {
+  background: var(--metin);
+  border-color: var(--metin);
+}
+.checkItem input:checked ~ span:last-child {
+  color: var(--metin);
+}
+.checkItem input:focus-visible + .checkMark {
+  outline: 2px solid var(--metin);
+  outline-offset: 2px;
+}
+.checkNote {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--metin-2);
+}
+.emptyList {
+  padding: 6px 4px 4px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--metin-2);
+}
+
+/* ---------- Dar ekran ---------- */
+@media (max-width: 1100px) {
+  .header {
+    flex-wrap: wrap;
+  }
+  .imageRow,
+  .imageRow.result {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+}
+@media (max-width: 640px) {
+  .photoBox,
+  .dropzone,
+  .floatCard {
+    flex: 1 1 100%;
+  }
+  .photoBox,
+  .dropzone {
+    height: 360px;
+  }
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+  .headerActions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .nameInput {
+    flex: 1;
+  }
+  .dropButtons {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

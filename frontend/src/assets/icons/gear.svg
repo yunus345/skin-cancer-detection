@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="17" height="17" viewBox="0 0 17 17" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="ikon/gear" clip-path="url(#clip0_0_27)">
+<path id="Vector" d="M10.625 8.5C10.625 9.67361 9.67361 10.625 8.5 10.625C7.32639 10.625 6.375 9.67361 6.375 8.5C6.375 7.32639 7.32639 6.375 8.5 6.375C9.67361 6.375 10.625 7.32639 10.625 8.5Z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#141414"/>
+<path id="Vector_2" d="M8.5 1.77083V3.89583M8.5 13.1042V15.2292M1.77083 8.5H3.89583M13.1042 8.5H15.2292M3.75417 3.75417L5.24167 5.24167M11.7583 11.7583L13.2458 13.2458M3.75417 13.2458L5.24167 11.7583M11.7583 5.24167L13.2458 3.75417" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#141414"/>
+</g>
+<defs>
+<clipPath id="clip0_0_27">
+<rect width="17" height="17" fill="white"/>
+</clipPath>
+</defs>
+</svg>

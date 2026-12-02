@@ -1,0 +1,14 @@
+# İzin listesi: önce her şey dışarıda, sonra yalnızca imajın ihtiyacı. Böylece data/ (hasta görüntüleri), models/,
+# .venv, .env, notebook'lar derleme bağlamına (Docker'a gönderilen dosyalar) hiç girmez.
+*
+!Dockerfile
+!hf/space_requirements.txt
+!requirements-server.txt
+!baselines/final_v1/external_isic2018_test_ikinci_bakis/*.json
+!src/
+!server/
+!frontend/
+frontend/node_modules
+frontend/dist
+**/__pycache__
+**/*.pyc
