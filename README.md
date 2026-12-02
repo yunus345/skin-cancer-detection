@@ -259,6 +259,8 @@ docker run --rm --name derma -p 127.0.0.1:8000:8000 derma-analiz   # http://loca
 - İmaj CPU içindir; arm64 (Apple Silicon, ARM sunucular) ve amd64 (çoğu Windows/Linux PC) için derlenebilir.
   `docker build` bulunduğu makinenin mimarisini derler. İmaj bir kayıt defterinde yayınlanacaksa ikisi birden:
   `docker buildx build --platform linux/amd64,linux/arm64 -t <kayıt>/derma-analiz:web-v1 --push .`
+  Şu an hazır imaj yayınlanmıyor, herkes kendi makinesinde derler. Yalnızca arm64 derlemesi denendi; hazır imaj
+  yayınlanırsa amd64 için ayrıca derlenip denenmeli.
 - Konteyner root olmayan kullanıcıyla çalışır; `HEALTHCHECK` `/api/health`'e bakar (`docker ps` "healthy" gösterir).
 - Ölçüm (2026-12-02, M serisi Mac, Docker Desktop): açılış ~10 s (Docker'ın ilk açılışında disk soğukken ~1 dk),
   ilk analiz ~15 s, sonrakiler ~1,2-1,8 s; bellek ~0,85 GB. Sonuçlar Docker'sız yolla aynı (uçtan uca test).
