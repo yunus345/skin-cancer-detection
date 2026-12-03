@@ -33,6 +33,13 @@ def main() -> int:
         print('   UYARI: anahtar tırnakla başlıyor/bitiyor; tırnaklar anahtarın parçası oldu. Tırnaksız export edin.')
     if not key.startswith('AIza'):
         print('   UYARI: AI Studio anahtarları "AIza" ile başlar; bu anahtar öyle başlamıyor.')
+    # Anahtar yalnızca harf, rakam, '-' ve '_' içerir. Başka karakter HTTP başlığını bozar: Google API'ye ulaşmadan
+    # HTML "400 Bad Request" döner. Yalnızca bu yabancı karakterler ve sıraları yazdırılır (anahtarın kendisi değil).
+    odd = [(i + 1, repr(ch)) for i, ch in enumerate(key) if not (ch.isascii() and (ch.isalnum() or ch in '-_'))]
+    if odd:
+        print(f'   UYARI: anahtarda olmaması gereken {len(odd)} karakter var (sıra, karakter): {odd[:10]}')
+    if '=' in key:
+        print('   İpucu: "=" var; değişkene "GEMINI_API_KEY=..." satırının tamamı ya da başka bir değer girmiş olabilir.')
 
     client = genai.Client(api_key=key)
     print('2) Model listesi:')
@@ -41,7 +48,13 @@ def main() -> int:
                  if 'generateContent' in (m.supported_actions or [])]
     except errors.APIError as e:
         print(f'   HATA {e.code} {_gemini_reason(e, key)}')
-        print('   Anahtar reddedildi: aistudio.google.com/apikey adresinden anahtarı yeniden kopyalayın.')
+        if '<html' in str(e.message or e.details):
+            print('   HTML hata sayfası: istek API\'ye ulaşmadı (başlık bozuk). Anahtar yanlış değer ya da yabancı '
+                  'karakter içeriyor.')
+        print('   aistudio.google.com/apikey adresinden "Create API key" ile AIza... anahtarını kopyalayın.')
+        return 1
+    except Exception as e:  # ör. ASCII dışı karakter: istek hiç gönderilemez (UnicodeEncodeError)
+        print(f'   HATA {type(e).__name__}: istek gönderilemedi. Anahtardaki yabancı karakterlere bakın (1. adım).')
         return 1
     flash = [n for n in names if 'flash' in n]
     print('   ' + ('\n   '.join(flash) if flash else f'(flash yok) {names[:20]}'))
