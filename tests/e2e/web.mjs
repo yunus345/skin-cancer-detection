@@ -147,9 +147,9 @@ const scenarios = {
 
   async spa(page) {
     await page.goto(`${base}/kayitlar?demo`);
-    await page.waitText(/Kayıtlar yalnızca bu tarayıcıda saklanır/);
+    await page.waitText(/kayıt yalnızca bu tarayıcıda/);
     await page.send('Page.reload');
-    await page.waitText(/Kayıtlar yalnızca bu tarayıcıda saklanır/);
+    await page.waitText(/kayıt yalnızca bu tarayıcıda/);
     check(true, '/kayitlar doğrudan açıldı ve yenilemede de geldi (SPA yönlendirmesi)');
     const r = await fetch(`${base}/api/yok`);
     check(r.status === 404 && (await r.json()).error === 'bulunamadi', '/api/yok: JSON 404 (index.html değil)');

@@ -49,23 +49,15 @@ function TopBar() {
 }
 
 /**
- * Sayfa: üst menü + gövde. Gövde ya üç bağımsız sütun (left / middle / right; Hasta Kayıtları, Ayarlar) ya da sayfanın
- * kendi ızgarası (children; Yeni Analiz: satırlı ızgara, DESIGN.md "Yerleşim"). Üst menü her durumda aynı 1440 px
- * kapsayıcıda: menünün sol kenarı sol sütunla, profilin sağ kenarı sağ sütunla aynı çizgide.
+ * Sayfa: üst menü + sayfanın kendi ızgarası (children). Üç ekran da aynı 1440 px kapsayıcıda (DESIGN.md "Yerleşim"):
+ * menünün sol kenarı sol sütunla, profilin sağ kenarı sağ sütunla aynı çizgide. 2026-12-03'e kadar burada ortak bir üç
+ * sütun gövdesi de vardı; her ekran kendi satırlı ızgarasına geçince kaldırıldı.
  */
-export function AppShell(props: { left: ReactNode; middle: ReactNode; right: ReactNode } | { children: ReactNode }) {
+export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className={s.page}>
       <TopBar />
-      {'children' in props ? (
-        props.children
-      ) : (
-        <main className={s.body}>
-          <div className={`${s.column} ${s.left}`}>{props.left}</div>
-          <div className={`${s.column} ${s.middle}`}>{props.middle}</div>
-          <div className={`${s.column} ${s.rightCol}`}>{props.right}</div>
-        </main>
-      )}
+      {children}
     </div>
   );
 }

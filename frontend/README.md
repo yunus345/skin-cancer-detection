@@ -24,7 +24,7 @@ npm run lint
 ## Klasörler
 
 - `src/api/`: tipler (`types.ts`, api.md'nin karşılığı), mock, gerçek istemci (`http.ts`), dosya kontrolü.
-- `src/components/`: ortak bileşenler (`ui.tsx`), üst menü + üç sütun ya da sayfanın kendi ızgarası (`AppShell.tsx`; Yeni Analiz ızgarası `pages/analiz/Analiz.module.css`), ikonlar (`Icon.tsx`).
+- `src/components/`: ortak bileşenler (`ui.tsx`), üst menü + sayfanın kendi ızgarası (`AppShell.tsx`; Yeni Analiz ve Hasta Kayıtları ızgarası `pages/analiz/Analiz.module.css`, Ayarlar `pages/ayarlar/Ayarlar.module.css`), ikonlar (`Icon.tsx`).
 - `src/pages/`: Giriş, Yeni Analiz, Hasta Kayıtları, Ayarlar.
 - `src/styles/tokens.css`: renk ve ölçü token'ları (DESIGN.md "Renkler").
 - `src/assets/`: Figma'dan indirilen ikonlar, Geist fontu (SIL OFL 1.1, `GEIST-LICENSE.txt`).

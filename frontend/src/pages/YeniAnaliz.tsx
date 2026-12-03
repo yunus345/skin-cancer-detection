@@ -17,7 +17,7 @@ import { useReport } from '../report/generate';
 import { useSettings } from '../settings';
 import s from './analiz/Analiz.module.css';
 import { EMPTY_ABCDE, useFilePickers, type Abcde, type Status } from './analiz/helpers';
-import { AnalysisHeader, AssistantPanel, Checklist, ClassStrip, Disclaimer, ImageArea, MetricCards, type AskLock } from './analiz/parts';
+import { AssistantPanel, Checklist, ClassStrip, Disclaimer, ImageArea, MetricCards, PatientCard, type AskLock } from './analiz/parts';
 
 export default function YeniAnaliz() {
   const settings = useSettings();
@@ -95,7 +95,6 @@ export default function YeniAnaliz() {
     setChat([]);
     setAsking(false);
     setAbcde(EMPTY_ABCDE);
-    setName('');
     setSaved(null);
     setSaveError(null);
   }
@@ -106,6 +105,7 @@ export default function YeniAnaliz() {
     setFile(null);
     setFileError(null);
     clearAnalysis();
+    setName(''); // ad analizden önce yazılabilir: yeni dosyada değil, yalnızca "Yeni analiz"de silinir
     setMode(settings.default_mode);
     setGradcamOn(settings.gradcam_on_start);
   };
@@ -228,16 +228,13 @@ export default function YeniAnaliz() {
   return (
     <>
       {pickers.inputs}
-      {/* Izgara (DESIGN.md "Yerleşim"): satır 1 hasta bilgisi | fotoğraf | asistan (1-2), satır 2 kontrol listesi | risk +
+      {/* Izgara (DESIGN.md "Yerleşim"): satır 1 hasta | fotoğraf | asistan (1-2), satır 2 kontrol listesi | risk +
           melanom, satır 3 sınıf olasılıkları şeridi. Son analizler / yüksek riskli listeleri Hasta Kayıtları'nda. */}
       <AppShell>
         <main className={s.grid}>
           <div className={s.cellInfo}>
-            <AnalysisHeader
+            <PatientCard
               status={status}
-              photoUrl={photoUrl}
-              onOpenFile={pickers.openFile}
-              onOpenCamera={pickers.openCamera}
               onNew={reset}
               save={{ name, onName: setName, onSave: save, saving, savedNo: saved ? recordNo(saved.number) : null, error: saveError }}
             />

@@ -64,3 +64,10 @@
 
   /* Köşe yuvarlaklığı her yerde 0: kasıtlı olarak değişken yok. */
 }
+
+/* 1280 gibi dar masaüstünde fotoğraf sıkışmasın: sınıf kartı 260 px (2026-12-03) */
+@media (max-width: 1360px) {
+  :root {
+    --sinif-karti: 260px;
+  }
+}

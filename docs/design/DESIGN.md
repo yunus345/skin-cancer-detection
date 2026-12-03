@@ -49,8 +49,8 @@ Frontend bu belgeye göre yazılır. Figma'ya tekrar bakmak gerekmesin diye öl�
     260, orta esnek, sağ 380.
   - Kabul: 1440×900 ve 1920×1080'de dört ekranda (Yeni Analiz boş ve sonuç, Hasta Kayıtları, Ayarlar) ölçüldü. Aynı
     satırdaki kartların üst ve alt kenarları piksel olarak aynı.
-  - Yeni Analiz için bu maddelerin bir kısmı aşağıdaki "Yeni Analiz ızgarası" ile değişti (sınıf kartı 300 px, basık
-    fotoğraf ortalı, asistan satır boyunda, sınıf olasılıkları şerit). Hasta Kayıtları ve Ayarlar bu maddelerle kalır.
+  - Bu maddelerin bir kısmı aşağıdaki "Yeni Analiz ızgarası" ve "Üç ekran tek ızgara" ile değişti (sınıf kartı 300 px,
+    basık fotoğraf ortalı, asistan satır boyunda, sınıf olasılıkları şerit, üç ekran satırlı ızgarada).
 - **Yeni Analiz ızgarası (2026-12-03, ikinci yerleşim düzeltmesi, kullanıcı isteği):** üç sütun bağımsız uzadığı için
   sağ sütun (asistan + 7 satırlık tablo) uzun, sol sütun kısa kalıyordu; 1440×900'de sayfa kayıyordu. Sayfa artık
   satırlı bir ızgara: sütunlar 260 / esnek / 380, aralık 16.
@@ -67,10 +67,9 @@ Frontend bu belgeye göre yazılır. Figma'ya tekrar bakmak gerekmesin diye öl�
     yalnızca satırdaki en uzun komşusu kadar uzar.
   - **Asistan satır 1-2'yi tam kaplar.** Üst kenarı satır 1 ile, alt kenarı Risk/Melanom kartlarının alt kenarıyla
     hizalıdır. Panel hücrede mutlak konumludur (`inset: 0`), bu yüzden uzun sohbet satırları büyütmez: mesajlar içeride
-    kayar, soru kutusu altta sabit. Boş durumda üstte kısa açıklama ve 3 örnek soru durur. Örnekler yalnızca
-    olasılıklardan cevaplanabilen sorulardır ve sonuç varken tıklanınca sorulur.
-  - **Hasta bilgisi kartı dikey:** küçük resim + başlık + durum etiketi, tarih, en altta hasta adı (tam genişlik) +
-    Kaydet + "+" (boşken yükle / kamera). Sabit uyarı ("Araştırma amaçlıdır…") kartın altında, her durumda görünür.
+    kayar, soru kutusu altta sabit. (Boş durum ve öneriler: "Üç ekran tek ızgara".)
+  - **Hasta kartı dikey** (içeriği "Üç ekran tek ızgara"da değişti). Sabit uyarı ("Araştırma amaçlıdır…") kartın
+    altında, her durumda görünür.
   - **"Son analizler" ve "Yüksek riskli kayıtlar" Yeni Analiz'den kalktı.** 900 px yükseklikte yerleri yok; aynı bilgi
     Hasta Kayıtları'nda (risk filtresiyle) var.
   - **Sınıf olasılıkları yatay şerit:** 7 eşit hücre. Her hücrede sınıf adı; kod, tür noktası ve tür (öncül / kötü
@@ -82,18 +81,71 @@ Frontend bu belgeye göre yazılır. Figma'ya tekrar bakmak gerekmesin diye öl�
     üstünde ve altında eşit boşluk kalır.
   - **Sınıf kartı 300 px** (`--sinif-karti`): 1440'ta fotoğraf 404 px genişlik alır; 4:3 fotoğraf (404×303) kartla aynı
     boydadır. Tarama eşiği aşıldığında "(tarama eşiği aşıldı)" karar satırından alt satıra indi: karar tek satır kalır.
-  - **Tarama notu Melanom kartında.** "Tarama modu: melanom olasılığı eşiğin üstünde…" notunun konusu melanom eşiği.
-    Not daha önce Risk kartındaydı; orada kartı uzatıyor, Melanom kartının altını boş bırakıyordu.
+  - ~~Tarama notu Melanom kartında.~~ Sınıf kartına taşındı ("Üç ekran tek ızgara").
   - **Kompakt ölçüler (yalnızca bu ızgarada):** metrik kartları dolgusu 16/24 ve değeri 36 px. Hekim kontrol listesi
-    dolgusu 16/24, onay kutusu 16 px, başlığı "ABCDE değerlendirmesi" ve notu "Modele gönderilmez, skora çevrilmez.".
+    dolgusu 16/24, onay kutusu 16 px, notu "ABCDE · modele gönderilmez, skora çevrilmez." (iç başlık "ABCDE
+    değerlendirmesi" kaldırıldı: kart başlığıyla aynı işi yapıyordu).
   - **Üst menü aynı 1440 px kapsayıcıda.** Menünün sol kenarı sol sütunla, profilin sağ kenarı sağ sütunla aynı
     çizgide; menü solda kalır.
-  - **Ayarlar sol menüsü tek satır:** başlık 14 px ve `nowrap`, ikon kutusu 36 px, alt yazı tek satır (taşarsa "…").
-    "Analiz varsayılanları" 260 px sütunda kırılmaz.
+  - ~~Ayarlar sol menüsü tek satır.~~ Menü kaldırıldı ("Üç ekran tek ızgara").
   - Kabul (ölçüldü): 1440×900'de Yeni Analiz boş ve sonuç durumunda kaydırma yok (sayfa yüksekliği 900). 4 senaryo ×
     Normal/Tarama modu denendi; en uzun içerikte (tarama eşiği aşıldı + "Emin değil") şeridin alt kenarı 896 px'te.
     Üç sütunun alt kenarı aynı, şeridin sol ve sağ kenarı sol ve sağ sütunla aynı. Menünün sol kenarı ve profilin sağ
     kenarı da sütunlarla aynı çizgide: 1440'ta 24 / 1416, 1920'de 264 / 1656 px.
+- **Üç ekran tek ızgara (2026-12-03, üçüncü yerleşim düzeltmesi, kullanıcı isteği):** ızgara yalnızca Yeni Analiz'deydi,
+  bazı öğeler iki kez vardı ve kullanıcının tarayıcısındaki ~1280×720 boyut hiç denenmemişti. Genel kural (üç ekranda):
+  her ekran aynı 1440 px kapsayıcıda; sütunların alt kenarları aynı çizgide; aynı satırdaki kartlar eşit yükseklikte ve
+  içlerinde büyük boşluk yok; **bir şey iki yerde olmaz**. `AppShell` artık yalnızca üst menü + sayfanın ızgarası; ortak
+  üç sütun gövdesi kaldırıldı.
+  - **Kart uzayınca boşluk dağıtılır.** Kart satır boyuna uzarsa fazlalık tek yerde toplanmaz: "Nasıl çalışır?" ve
+    "Olası sınıflar"da adımlar/sınıf satırları yüksekliği eşit paylaşır (`flex: 1`); Risk/Melanom kartlarında öğeler
+    arasına paylaştırılır (`space-between`); Ayarlar kartlarında satırlar eşit paylaşır.
+  - **Yeni Analiz, Hasta kartı:** başlık "Hasta" + durum etiketi, hasta adı alanı, tarih, kayıt no ("—" ya da "#0004"),
+    Kaydet + "+" (yeni analiz). **Kaydetmenin tek yeri.** Yükle ve kamera butonları kalktı (ortadaki "Dosya seç" ve
+    "Kameradan çek" ile aynı işi yapıyordu), küçük resim kalktı (fotoğraf hemen yanında). Ad analizden önce de
+    yazılabilir; Kaydet sonuç gelene kadar pasif. Ad yeni dosyada silinmez, yalnızca "+" ile silinir.
+  - **Risk ve Melanom kartlarının metni sabit:** analizden önce de görünür; boşta yalnızca sayı "—" ve çubuklar gri
+    (eşik çizgisi boşta da var). Boş ve sonuç durumunda kartlar aynı boyda. Risk: kuralın kısa hâli (uzunu PDF'te).
+    Melanom: "Siyah çizgi: tarama eşiği (%28), kalibre edilmiş olasılık. Normal modda karar en yüksek olasılıktır;
+    Tarama modunda %28 ve üstünde melanom kararı verilir." Kullanıcının metnindeki "%28 üstü", kuralla aynı olsun diye
+    "%28 ve üstünde" yazıldı (eşik ≥). Etiket satırı sabit 24 px: sonuçta etiket gelince boy değişmez.
+  - **Tarama notu sınıf kartında** ("Karar: Melanom" altında): "Eşik %28 aşıldı: inceleme önerilir; bu uyarıların %47'si
+    yanlış alarm." Melanom kartında kalsaydı metni sabit olmazdı. "En olası: …" yazılmaz: hemen altındaki listede 01.
+    Uzun not PDF raporda aynen duruyor.
+  - **Asistan:** tek öneri grubu, soru kutusunun hemen üstünde. Şablon çipler + LLM açıkken ve sonuç varken bir serbest
+    soru örneği ("Melanom olasılığı neden bu düzeyde?"). Diğer iki eski örnek soru şablon çiplerle aynı işi yapıyordu
+    ("Tarama modu ne değiştirir?", "Benzer sınıflar"): kaldırıldı. Boş durumda "Henüz analiz yok" mesaj alanının
+    ortasında (dikey ve yatay). Asistan yalnızca Yeni Analiz'de.
+  - **Hasta Kayıtları** (aynı ızgara, 260 / esnek / 380):
+
+    | Satır | Sol (260) | Orta (esnek) | Sağ (380) |
+    |---|---|---|---|
+    | 1 | Hastalar: filtre + liste (satır 1-2; liste içinde kayar) | Mod seçici; fotoğraf + sınıf kartı | Hasta adı + kayıt geçmişi tablosu (içinde kayar) |
+    | 2 | (liste) + en altta küçük Dışa/İçe aktar kartı | Risk + Melanom | Hekim kontrol listesi (kayıttaki değerler, salt okunur) |
+    | 3 | Sınıf olasılıkları şeridi, tam genişlik | | |
+
+    Asistan bu ekrandan kalktı: sohbet kaydedilmiyor, burada soru da sorulamıyordu, panel boş duruyordu. "Rapor taslağı"
+    çipi ile "PDF rapor" butonu aynı işi yapıyordu: tek buton "Rapor taslağı (PDF)" + "İsimsiz", sınıf kartının altında.
+    Tarih seçici kalktı (kayıt geçmişi tablosu aynı işi yapıyor). Yatay hasta başlık kartı kalktı (ad kayıt geçmişi
+    kartının başlığında). Kontrol listesi salt okunur (değiştirmek Yeni Analiz'de, kaydetmeden önce/sonra).
+  - **Ayarlar:** sol menü kalktı (sağdaki kartları tekrar ediyordu). Üstte tek satır: "Ayarlar" + Kayıtlı/Kaydedilmedi
+    etiketi + kısa not | Sıfırla, Kaydet. Altında 2fr / 1fr ızgara, satırlar eşit yükseklikte: satır 1 Analiz
+    varsayılanları | Model hakkında (4 metrik tek satırda, sınırlamalar kısa); satır 2 Profil + Asistan (yan yana) |
+    Gizlilik (eski "Gizlilik ve veri" bölümü ile gizlilik kartı birleşti). "Otomatik özet" yalnızca Asistan kartında.
+    Eski "Model hakkında" bölümündeki eşikler ve Grad-CAM notu zaten koyu kartta: tekrar yok.
+  - **1280×720:** 1360 px altında sınıf kartı 260 px (fotoğraf sıkışmasın). Kaydırma var (kabul edildi), hizalar aynı.
+  - Kabul (ölçüldü, Chrome headless, `?demo`, mock API; Yeni Analiz boş / sonuç (Normal) / eşik aşıldı (Tarama), Hasta
+    Kayıtları, Ayarlar, Giriş):
+
+    | Boyut | Sayfa yüksekliği | Sütun alt kenarları | Aynı satırdaki kartlar | Kart içi en büyük boşluk |
+    |---|---|---|---|---|
+    | 1280×720 | 895–932 (kayar, izinli) | eşit | eşit | 38 px (Hasta kartı, boş durum) |
+    | 1440×900 | 900, hepsi (kaydırma yok) | eşit: Yeni Analiz 479/479, 723/723/723 (asistan 91–723); Kayıtlar 494/494, 722/722/722 (aktarma kartı 722) | eşit (Ayarlar 374/374, 310/310/310) | 31 px (yükleme alanı, içerik bilerek ortalı); diğerleri ≤ 17 |
+    | 1920×1080 | 1080, hepsi | eşit (1440 ile aynı) | eşit | 1440 ile aynı |
+
+    Boşluk ölçümü: kart içinde içerik olmayan en büyük dikey aralık (dolgu ve kartın kendi aralığı düşülür). Kayan
+    alanların içindeki boşluk (asistanın mesaj alanı, hasta listesi, kayıt geçmişi tablosu) bu ölçüme girmez; o alan
+    içerik geldikçe dolar.
 - Giriş ekranı demo (buton "Demo girişi", alanlar isteğe bağlı), Ayarlar'da oturum zaman aşımı yok, akiec adı, risk
   skalası renkleri, 7 sınıflık tablo, karar ile en olası sınıfın ayrı gösterimi: ayrıntılar aşağıda ve "Adım 2" bölümünde.
 
@@ -201,9 +253,9 @@ Giriş ekranı sol paneli: `linear-gradient(124deg, #D0CBC0 0%, #E3E1DA 36%, #EC
 | Sınıf kartı | ilk 3 sınıf; 1. satır siyah, diğerleri `--kart`; sıra kutusu 30 px; altta Grad-CAM / Orijinal | 3, 4 |
 | Risk kartı | 42 px değer, 3 parçalı skala (20 px yükseklik, ara 5), "Düşük · Orta · Yüksek"; altında kural açıklaması (metin `docs/api.md`) | 3, 4 |
 | Melanom kartı | 42 px yüzde, `--acik` çubuk üstünde `--melanom` dolgu, siyah 2×28 eşik çizgisi | 3, 4 |
-| Sınıf olasılıkları şeridi | 7 eşit hücre, sabit sıra: ad; kod + tür noktası + tür; yüzde; 4 px çubuk; karar sınıfı koyu kenarlık (Figma'da tablo; bkz. "Yeni Analiz ızgarası") | 2, 3 |
-| Asistan paneli | başlık (44 px siyah ikon), mesaj balonları (asistan beyaz, hekim siyah), chip'ler, soru kutusu | 2, 3, 4 |
-| Hekim kontrol listesi | ABCDE, 17 px onay kutuları (seçili siyah + beyaz tik) | 2, 3 |
+| Sınıf olasılıkları şeridi | 7 eşit hücre, sabit sıra: ad; kod + tür noktası + tür; yüzde; 4 px çubuk; karar sınıfı koyu kenarlık (Figma'da tablo; bkz. "Yeni Analiz ızgarası") | 2, 3, 4 |
+| Asistan paneli | başlık (44 px siyah ikon), mesaj balonları (asistan beyaz, hekim siyah), chip'ler, soru kutusu | 2, 3 |
+| Hekim kontrol listesi | ABCDE, 16 px onay kutuları (seçili siyah + beyaz tik); Hasta Kayıtları'nda salt okunur | 2, 3, 4 |
 | Kayıt geçmişi tablosu | Tarih / Sonuç / Risk / Mod | 4 |
 | Anahtar (toggle) | 46×28 | 5 |
 | Kaydırıcı | 180 px, 6 px ray | 5 |
@@ -216,8 +268,8 @@ Yeni Analiz'e gider; e-posta ve şifre alanları kaldırılmaz ama zorunlu deği
 yapılmazsa oturum kapanır" satırı **"Demo: gerçek hesap yok, veriler yalnızca bu tarayıcıda"** olur. "Şifremi unuttum"
 ve "Beni hatırla" kaldırılır.
 
-**2. Yeni Analiz, boş.** (Yerleşim 2026-12-03'ten beri ızgara: "Figma'dan farklar > Yeni Analiz ızgarası"; son analizler
-ve yüksek riskli kayıtlar Hasta Kayıtları'nda.) Sol: son analizler ve yüksek riskli kayıtlar (IndexedDB'den), hekim kontrol listesi. Orta:
+**2. Yeni Analiz, boş.** (Yerleşim 2026-12-03'ten beri ızgara: "Figma'dan farklar > Yeni Analiz ızgarası" ve "Üç ekran
+tek ızgara"; aşağıdaki Figma tarifinden farkları orada.) Sol: son analizler ve yüksek riskli kayıtlar (IndexedDB'den), hekim kontrol listesi. Orta:
 yükleme alanı ve "Nasıl çalışır?" 3 adım kartı. Yükleme alanı altında sabit uyarı: **"Yalnızca dermoskopi görüntüsü
 yükleyin. JPG veya PNG, en fazla 10 MB."** Dermoskopi algılayıcısı yok; yalnızca dosya türü ve boyutu kontrol edilir.
 Sağ: asistan "Henüz analiz yok", chip'ler "Model nasıl çalışır?" ve "Hangi görüntüler uygun?"; soru kutusu pasif.
@@ -226,11 +278,12 @@ Sağ: asistan "Henüz analiz yok", chip'ler "Model nasıl çalışır?" ve "Hang
 Sınıf kartı ilk 3 sınıfı ve "Emin değil" etiketini gösterir. Grad-CAM / Orijinal geçişi. Risk ve melanom kartları,
 asistan şablon özeti, 7 sınıflık şerit.
 
-**4. Hasta Kayıtları.** Sol: hasta listesi + risk filtresi (Tümü / Yüksek / Orta / Düşük). Orta: seçili hastanın kaydı;
+**4. Hasta Kayıtları.** (2026-12-03'ten beri Yeni Analiz ızgarası; asistan ve tarih seçici yok: "Üç ekran tek
+ızgara".) Figma'da: Sol: hasta listesi + risk filtresi (Tümü / Yüksek / Orta / Düşük). Orta: seçili hastanın kaydı;
 tarih seçici yalnızca hangi kaydın gösterildiğini değiştirir (fotoğraf karşılaştırma yok). Sağ: asistan (seçili kayıt
 hakkında) ve kayıt geçmişi tablosu. Panelin altında not: **"Kayıtlar yalnızca bu tarayıcıda saklanır."**
 
-**5. Ayarlar.** Analiz varsayılanları: varsayılan mod, Grad-CAM açık başlasın, Grad-CAM yoğunluğu, "emin değilim"
+**5. Ayarlar.** (2026-12-03'ten beri sol menü yok, 2 sütunlu ızgara: "Üç ekran tek ızgara".) Analiz varsayılanları: varsayılan mod, Grad-CAM açık başlasın, Grad-CAM yoğunluğu, "emin değilim"
 uyarısı, asistan otomatik özet. **"Oturum zaman aşımı" satırı kaldırılır.** Sol menüde "Gizlilik ve veri" alt yazısı
 "Arşiv, oturum süresi" yerine "Tarayıcıdaki arşiv"; "Profil" alt yazısı "Ad, unvan" (şifre yok). Sağda Model hakkında
 (v1 sayıları) ve gizlilik maddeleri. Ayarlar da tarayıcıda (localStorage) saklanır.
