@@ -191,6 +191,10 @@ uyarısı, asistan otomatik özet. **"Oturum zaman aşımı" satırı kaldırıl
 - **Gizlilik: sohbet saklanmaz.** Yalnızca sayfa açıkken bellekte (React state) durur; yeni analizde ve sayfa
   değişiminde silinir. Hasta kaydına, JSON dışa aktarmaya ve PDF rapora **hiç girmez** (soru metni hasta bilgisi
   içerebilir). Ayarlar > Gizlilik'te "Asistan sohbeti" satırı bunu söyler.
+- **Bu bir demo kararıdır; maliyeti var (2026-12-03, rapora "sınırlama" olarak girer).** Sayfa yenilenince ya da yeni
+  analizde sohbet kaybolur; hekim sonradan asistanın ne dediğini göremez, PDF'te yoktur. Gerçek klinik kullanımda kabul
+  edilmezdi: sistemin hekime ne söylediği **denetim kaydının parçasıdır (izlenebilirlik)**. O durumda sohbet kayda
+  şifreli, erişim kontrollü, saklama süresi tanımlı ve onaylı (kurum/etik kurul) olarak eklenmeliydi.
 - Geçmiş olarak yalnızca sunucunun imzaladığı LLM cevapları ve soruları gönderilir (son 3 çift); çip cevapları ve hata
   mesajları gönderilmez. Görüntü ve Grad-CAM hiç gönderilmez.
 

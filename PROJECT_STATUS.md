@@ -1,6 +1,6 @@
 # Proje Durumu
 
-Son güncelleme: 2026-11-30. Ayrıntılı plan: [ROADMAP.md](ROADMAP.md). Denetim raporu (2026-10-26, üzerine
+Son güncelleme: 2026-12-03. Ayrıntılı plan: [ROADMAP.md](ROADMAP.md). Denetim raporu (2026-10-26, üzerine
 yazılmaz): [docs/AUDIT_2026-10-26.md](docs/AUDIT_2026-10-26.md). Deney geçmişi: [EXPERIMENTS.md](EXPERIMENTS.md).
 
 ## Nerede kaldık
@@ -99,7 +99,12 @@ ROADMAP sürüm 2 (2026-11-19): A → C → W (web uygulaması) → R (rapor). A
 - [x] W5 dar kapsam (2026-12-02, canlıya alınmadı): tünel arkasında gerçek IP (W5a, `pytest tests/server` 91 test),
   CPU Dockerfile + `.gitattributes` + README Mac/Windows/tünel/Olmazsa (W5b). Konteynerde uçtan uca test geçti.
 
+- [x] W6 asistan (LLM, RAG yok), `feature/chat` (2026-12-03): `POST /api/chat` (Gemini ücretsiz katman + yedek model,
+  imzalı geçmiş, kodla sayı/hüküm koruması), serbest soru kutusu; sohbet saklanmaz. Anahtarsız pytest 163, vitest 37,
+  e2e 5/5. Canlı LLM testi henüz geçmedi (ücretsiz katman yoğun / kota doldu).
+
 ## Sıradaki tek adım
 
-W (v1) bitti: `feature/web` → `main` birleşti, etiket `web-v1` (2026-12-02); `main`'de pytest 91, vitest 27, build
-temiz. Sıradaki: **W6 (LLM asistan, isteğe bağlı) mı R (rapor) mı, kullanıcı seçecek.** Fikirler: `IDEAS.md`.
+**Kota sıfırlanınca canlı doğrulama (kullanıcı):** `python -m server.llm_check` (ana + `DERMA_LLM_MODEL=gemini-3.5-flash-lite`),
+`pytest -m live tests/server/test_chat_live.py -s`, arayüzde iki soru. İyiyse `feature/chat` → `main`, etiket
+`web-v1.1`; sonra R (rapor). Fikirler: `IDEAS.md`.
