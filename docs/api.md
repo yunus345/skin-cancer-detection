@@ -285,7 +285,7 @@ kuralları açıklar. Çipler (öneri butonları) LLM'siz şablon cevaplarla ça
 | 429 | `istek_siniri` | IP başına dakikada 20 `/chat` aşıldı; `Retry-After` |
 | 503 | `model_hazir_degil` | model yükleniyor / yüklenemedi (eşikler model bilgisinden gelir) |
 | 503 | `asistan_kapali` | sunucuda LLM anahtarı yok (`/model` `assistant.llm: false`) |
-| 503 | `asistan_mesgul` | sağlayıcı kotası doldu ya da model geçici olarak yoğun (sağlayıcıdan 429 ya da 503) |
+| 503 | `asistan_mesgul` | sağlayıcı kotası doldu ya da model geçici olarak yoğun (sağlayıcıdan 429, 503 ya da 504) |
 | 503 | `asistan_hata` | sağlayıcıya ulaşılamadı ya da hata döndü |
 
 **Sağlayıcı** (`DERMA_LLM_PROVIDER`): `gemini` (varsayılan, `GEMINI_API_KEY`, model `gemini-3.6-flash`, ücretsiz katman)

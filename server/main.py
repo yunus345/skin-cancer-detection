@@ -183,7 +183,7 @@ def create_app(model_dir: str | None = None, baselines_dir: str | None = None, d
             answer, meta = await state.chat.answer(req)
         except LLMError as e:
             log.warning('sohbet llm hatasi: %s %s', e.status, e.reason)  # sebep: sağlayıcı hata alanları, soru yok
-            if e.status in (429, 503):  # 429: kota doldu; 503: sağlayıcı modeli yoğun (geçici)
+            if e.status in (429, 503, 504):  # 429: kota doldu; 503/504: model yoğun ya da zaman aşımı (geçici)
                 raise ApiError(503, 'asistan_mesgul', 'Asistan şu an yoğun. Birkaç dakika sonra '
                                'tekrar deneyin; öneri butonları çalışmaya devam eder.')
             raise ApiError(503, 'asistan_hata', 'Asistana şu an ulaşılamıyor. Öneri butonları çalışmaya devam eder.')

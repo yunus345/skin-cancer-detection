@@ -310,7 +310,8 @@ def test_signer_new_key_invalidates():
 
 @needs_config
 def test_llm_errors_503(make_client):
-    with make_client(FakeProvider(LLMError(429), LLMError(503), LLMError(500), LLMError(None))) as c:
+    with make_client(FakeProvider(LLMError(429), LLMError(503), LLMError(504), LLMError(500), LLMError(None))) as c:
+        _assert_error(c.chat(), 503, 'asistan_mesgul')
         _assert_error(c.chat(), 503, 'asistan_mesgul')
         _assert_error(c.chat(), 503, 'asistan_mesgul')
         _assert_error(c.chat(), 503, 'asistan_hata')
