@@ -277,6 +277,40 @@ def test_system_prompt_numbers_from_files(make_client):
     assert '{' not in system  # doldurulmamış yer tutucu yok
 
 
+def test_prompt_examples_pass_own_guards_and_limits():
+    """Prompttaki örnek cevaplar: kendi sonuçlarının (EXAMPLE_PROBS) sayılarıyla sayı/hüküm korumasından geçer, kelime
+    sınırında, kapanışla biter; cevaplanamayan örnek 'söyleyemem' der, cevaplanabilen demez."""
+    from server.chat import EXAMPLE_PROBS, EXAMPLES, MAX_WORDS, allowed_percents, system_prompt, word_count
+
+    info = _model_info()
+    assert abs(sum(EXAMPLE_PROBS.values()) - 1) < 1e-9
+    for _, answer in EXAMPLES:
+        assert check_answer(answer, allowed_percents(EXAMPLE_PROBS, info)) is None, answer
+        assert word_count(answer) <= MAX_WORDS and answer.endswith(CLOSING)
+    (_, answerable), (_, unanswerable) = EXAMPLES
+    assert 'söyleyemem' not in answerable and unanswerable.startswith('Bu sonuçtan bunu söyleyemem')
+    system = system_prompt(info)
+    assert all(q in system and a in system for q, a in EXAMPLES) and f'en fazla {MAX_WORDS} kelime' in system
+
+
+def test_example_numbers_rejected_for_other_results():
+    """Model örnekteki sayıları kopyalarsa (bu sonuçta %70/%18 yok) sayı koruması yakalar."""
+    from server.chat import EXAMPLES, allowed_percents
+
+    assert check_answer(EXAMPLES[0][1], allowed_percents(PROBS, _model_info())) == 'sayi'
+
+
+@needs_config
+def test_long_answer_kept_but_logged(make_client, caplog):
+    long = ' '.join(['Model melanoma %12 olasılık verdi.'] * 30)  # 150 kelime + kapanış 6 = 156
+    with caplog.at_level(logging.INFO, logger='derma'), make_client(FakeProvider(Completion(long, 'ok'))) as c:
+        r = c.chat()
+    body = r.json()
+    assert r.status_code == 200 and not body['fallback'] and body['answer'].startswith(long)  # atılmadı
+    logs = ' '.join(x.getMessage() for x in caplog.records)
+    assert 'cevap uzun: 156 kelime (sinir 80)' in logs and 'kelime=156' in logs and 'melanoma' not in logs
+
+
 # --- çıktı korumaları ------------------------------------------------------------------------------------------------
 
 ALLOWED = {'81', '12', '4', '1', '0', '28', '85', '100'} | {'47', '78'}

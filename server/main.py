@@ -22,7 +22,7 @@ from starlette.formparsers import MultiPartParser
 
 from server.limits import MAX_BODY_BYTES, MAX_FILE_BYTES, ApiError, BodyLimitMiddleware, BodyTooLarge, RateLimiter, \
     sniff, too_large
-from server.chat import MAX_CHAT_BODY, ChatService, parse_request
+from server.chat import MAX_CHAT_BODY, MAX_WORDS, ChatService, parse_request
 from server.frontend import mount_frontend
 from server.llm import RETRY_ON_FALLBACK, LLMError, make_provider
 from server.model_info import build_model_info
@@ -188,9 +188,10 @@ def create_app(model_dir: str | None = None, baselines_dir: str | None = None, d
                                'tekrar deneyin; öneri butonları çalışmaya devam eder.')
             raise ApiError(503, 'asistan_hata', 'Asistana şu an ulaşılamıyor. Öneri butonları çalışmaya devam eder.')
         # Log: soru ve cevap metni YOK (hasta bilgisi içerebilir). Yalnızca kimlik, koruma sonucu, token, süre.
-        log.info('sohbet %s model=%s koruma=%s token=%s/%s %d ms', meta['analysis_id'], meta['model'],
-                 meta['problem'], *meta['tokens'],
-                 (time.perf_counter() - started) * 1000)
+        log.info('sohbet %s model=%s koruma=%s kelime=%d token=%s/%s %d ms', meta['analysis_id'], meta['model'],
+                 meta['problem'], meta['words'], *meta['tokens'], (time.perf_counter() - started) * 1000)
+        if meta['words'] > MAX_WORDS:  # yumuşak sınır: cevap atılmaz, yalnızca not düşülür (prompt ayarı için)
+            log.warning('sohbet %s cevap uzun: %d kelime (sinir %d)', meta['analysis_id'], meta['words'], MAX_WORDS)
         return answer
 
     mount_frontend(app, frontend_dir)  # en sonda: API yolları önce eşleşsin
