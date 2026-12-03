@@ -107,6 +107,85 @@ def test_make_provider_with_key_builds_client_without_network():
     assert (c.name, c.model) == ('claude', 'claude-x')
 
 
+def test_make_provider_fallback_default_custom_off():
+    from server.llm import FallbackProvider
+
+    g = make_provider({'GEMINI_API_KEY': 'test-anahtari'})
+    assert isinstance(g, FallbackProvider) and g.fallback_model == 'gemini-3.5-flash-lite'
+    g = make_provider({'GEMINI_API_KEY': 'k', 'DERMA_LLM_FALLBACK_MODEL': 'gemini-x-lite'})
+    assert g.fallback_model == 'gemini-x-lite'
+    assert not isinstance(make_provider({'GEMINI_API_KEY': 'k', 'DERMA_LLM_FALLBACK_MODEL': ''}), FallbackProvider)
+    same = {'GEMINI_API_KEY': 'k', 'DERMA_LLM_MODEL': 'm', 'DERMA_LLM_FALLBACK_MODEL': 'm'}
+    assert not isinstance(make_provider(same), FallbackProvider)  # aynı modeli iki kez denemek anlamsız
+    c = make_provider({'DERMA_LLM_PROVIDER': 'claude', 'ANTHROPIC_API_KEY': 'k'})
+    assert not isinstance(c, FallbackProvider)  # Claude için varsayılan yedek yok
+
+
+def _named(model, *replies):
+    p = FakeProvider(*replies)
+    p.model = model
+    return p
+
+
+@pytest.mark.parametrize('status', [429, 503, 504])
+def test_fallback_once_on_transient(status):
+    from server.llm import FallbackProvider
+
+    primary = _named('ana', LLMError(status))
+    backup = _named('yedek', Completion('Yedek cevap.', 'ok', model='yedek'))
+    out = _run(FallbackProvider(primary, backup).complete('s', MSGS))
+    assert out.model == 'yedek' and len(primary.calls) == 1 and len(backup.calls) == 1
+    assert backup.calls[0] == primary.calls[0]  # aynı istek
+
+
+@pytest.mark.parametrize('status', [400, 401, 500, None])
+def test_no_fallback_on_other_errors(status):
+    from server.llm import FallbackProvider
+
+    backup = _named('yedek')
+    with pytest.raises(LLMError) as e:
+        _run(FallbackProvider(_named('ana', LLMError(status)), backup).complete('s', MSGS))
+    assert e.value.status == status and backup.calls == []
+
+
+def test_fallback_fails_too_raises_backup_error():
+    from server.llm import FallbackProvider
+
+    primary, backup = _named('ana', LLMError(503)), _named('yedek', LLMError(429, model='yedek'))
+    with pytest.raises(LLMError) as e:
+        _run(FallbackProvider(primary, backup).complete('s', MSGS))
+    assert (e.value.status, e.value.model) == (429, 'yedek')
+    assert len(primary.calls) == 1 and len(backup.calls) == 1  # toplam 2 istek, fazlası yok
+
+
+@needs_config
+def test_fallback_answer_guarded_and_model_logged(make_client, caplog):
+    """Yedeğin cevabı da korumadan geçer (%99 uydurma -> şablon); logda hangi model, içerik yok."""
+    from server.llm import FallbackProvider
+
+    secret = 'Hasta Ayşe Yılmaz'
+    bad = Completion('Melanom olasılığı %99.', 'ok', 10, 5, model='yedek-lite')
+    provider = FallbackProvider(_named('ana', LLMError(503, model='ana')), _named('yedek-lite', bad))
+    with caplog.at_level(logging.INFO, logger='derma'), make_client(provider) as c:
+        r = c.chat(message=secret)
+    body = r.json()
+    assert r.status_code == 200 and body['fallback'] and '%99' not in body['answer']
+    logs = ' '.join(x.getMessage() for x in caplog.records)
+    assert 'model=yedek-lite koruma=sayi' in logs and 'ana -> yedek-lite' in logs
+    assert secret not in logs and '%99' not in logs
+
+
+@needs_config
+def test_both_models_busy_503_mesgul(make_client, caplog):
+    from server.llm import FallbackProvider
+
+    provider = FallbackProvider(_named('ana', LLMError(503, model='ana')),
+                                _named('yedek', LLMError(503, 'UNAVAILABLE: yogun', 'yedek')))
+    with caplog.at_level(logging.INFO, logger='derma'), make_client(provider) as c:
+        _assert_error(c.chat(), 503, 'asistan_mesgul')
+    assert 'sohbet llm hatasi: model=yedek 503 UNAVAILABLE: yogun' in ' '.join(x.getMessage() for x in caplog.records)
+
+
 @needs_config
 def test_no_key_assistant_off(make_client):
     with make_client(None) as c:
@@ -371,7 +450,7 @@ def test_gemini_request_shape_and_parse():
         return httpx2.Response(200, json=_gemini_reply('Model %81 verdi.'))
 
     out = _run(_gemini(handler).complete('SİSTEM', MSGS))
-    assert out == Completion('Model %81 verdi.', 'ok', 300, 40)
+    assert out == Completion('Model %81 verdi.', 'ok', 300, 40, model='gemini-3.6-flash')
     body = seen['body']
     assert 'gemini-3.6-flash:generateContent' in seen['url'] and seen['key'] == 'test-anahtari'
     assert body['systemInstruction']['parts'][0]['text'] == 'SİSTEM'
@@ -420,13 +499,35 @@ def test_llm_error_reason_in_log_question_not(make_client, caplog):
             make_client(FakeProvider(LLMError(400, 'INVALID_ARGUMENT: model not found'))) as c:
         _assert_error(c.chat(message=secret), 503, 'asistan_hata')
     logs = ' '.join(r.getMessage() for r in caplog.records)
-    assert 'sohbet llm hatasi: 400 INVALID_ARGUMENT: model not found' in logs and secret not in logs
+    assert 'sohbet llm hatasi: model=- 400 INVALID_ARGUMENT: model not found' in logs and secret not in logs
 
 
 def test_provider_key_whitespace_stripped():
     p = make_provider({'GEMINI_API_KEY': '  test-anahtari\n'})
-    assert p is not None and p._key == 'test-anahtari'
+    assert p.primary._key == 'test-anahtari' and p.fallback._key == 'test-anahtari'
     assert make_provider({'GEMINI_API_KEY': '   '}) is None
+
+
+def test_gemini_sdk_does_not_retry():
+    """SDK'nın kendi tekrar denemesi kapalı: 503 tek istek (tekrar yalnızca FallbackProvider'da)."""
+    import httpx2
+
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        return httpx2.Response(503, json={'error': {'code': 503, 'status': 'UNAVAILABLE', 'message': 'yogun'}})
+
+    with pytest.raises(LLMError) as e:
+        _run(_gemini(handler).complete('s', MSGS))
+    assert e.value.status == 503 and e.value.model == 'gemini-3.6-flash' and len(calls) == 1
+
+
+def test_gemini_completion_names_model():
+    import httpx2
+
+    out = _run(_gemini(lambda request: httpx2.Response(200, json=_gemini_reply())).complete('s', MSGS))
+    assert out.model == 'gemini-3.6-flash'
 
 
 def test_claude_request_shape_and_parse():
@@ -449,8 +550,27 @@ def test_claude_request_shape_and_parse():
     p = ClaudeProvider('test-anahtari', 'claude-haiku-5-5',
                        http_client=anthropic.DefaultAsyncHttpxClient(transport=httpx2.MockTransport(handler)))
     out = _run(p.complete('SİSTEM', MSGS))
-    assert out == Completion('Açıklama.', 'ok', 300, 40)
+    assert out == Completion('Açıklama.', 'ok', 300, 40, model='claude-haiku-5-5')
     b = seen['body']
     assert seen['key'] == 'test-anahtari' and b['model'] == 'claude-haiku-5-5' and b['system'] == 'SİSTEM'
     assert [m['role'] for m in b['messages']] == ['user', 'assistant', 'user'] and b['max_tokens'] == 1024
     assert b['output_config'] == {'effort': 'low'}
+
+
+def test_claude_sdk_does_not_retry():
+    import anthropic
+    import httpx2
+
+    from server.llm import ClaudeProvider
+
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        return httpx2.Response(529, json={'type': 'error', 'error': {'type': 'overloaded_error', 'message': 'yogun'}})
+
+    p = ClaudeProvider('test-anahtari', 'claude-haiku-5-5',
+                       http_client=anthropic.DefaultAsyncHttpxClient(transport=httpx2.MockTransport(handler)))
+    with pytest.raises(LLMError) as e:
+        _run(p.complete('s', MSGS))
+    assert e.value.status == 529 and e.value.reason.startswith('overloaded_error: yogun') and len(calls) == 1

@@ -341,7 +341,7 @@ seçeneği bu yüzden yok; ölçeklemek gerekirse işçi değil ayrı makine / k
 hesaplamak (`torch.autograd.grad`) bir haritayı CPU'da 2,5 s'den 0,5 s'ye indirdi, harita birebir aynı.
 
 Ayarlar (ortam değişkeni): `DERMA_RATE_LIMIT` (IP başına dakikada `/predict`, varsayılan 10),
-`DERMA_CHAT_RATE_LIMIT` (dakikada `/chat`, varsayılan 20), `DERMA_LLM_PROVIDER` / `DERMA_LLM_MODEL`, `DERMA_DEVICE`
+`DERMA_CHAT_RATE_LIMIT` (dakikada `/chat`, varsayılan 20), `DERMA_LLM_PROVIDER` / `DERMA_LLM_MODEL` / `DERMA_LLM_FALLBACK_MODEL` (yoğunlukta bir kez denenen yedek; boş = kapalı), `DERMA_DEVICE`
 (`auto` | `mps` | `cpu`), `DERMA_MODEL_DIR`, `DERMA_FRONTEND_DIR`.
 
 Geliştirme:

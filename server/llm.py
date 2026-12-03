@@ -29,6 +29,11 @@ NOTICES = {
                'Hasta adı ya da kişisel bilgi yazmayın.'),
     'claude': 'Sorunuz Anthropic\'e (Claude) gönderilir. Hasta adı ya da kişisel bilgi yazmayın.',
 }
+# Yedek model (DERMA_LLM_FALLBACK_MODEL; boş = kapalı): ana model bu kodlardan birini verirse BİR kez denenir.
+# 429 kota (ücretsiz katmanda kota model başına), 503 model yoğun, 504 sağlayıcıda zaman aşımı. Diğer hatalar (400,
+# 401...) yedekle düzelmez, denenmez. Daha hafif model: farklı kota, yoğunlukta daha çok cevap verme şansı.
+RETRY_ON_FALLBACK = frozenset({429, 503, 504})
+DEFAULT_FALLBACK_MODELS = {'gemini': 'gemini-3.5-flash-lite'}  # Google'ın 404 mesajında önerdiği hafif model
 DEFAULT_MODELS = {
     # 2026-12-03 canlı deneme: 3.8-flash ücretsiz katmanda üst üste 503 (yoğun); 3.6-flash cevap verdi, thinking_level
     # LOW kabul edildi. Model listesi ve deneme: python -m server.llm_check. Değiştirmek için DERMA_LLM_MODEL.
@@ -44,6 +49,7 @@ class Completion:
     finish: Literal['ok', 'max_tokens', 'blocked']  # blocked: sağlayıcının güvenlik filtresi ya da modelin reddi
     input_tokens: int | None = None
     output_tokens: int | None = None
+    model: str | None = None  # cevabı veren model (yedeğe geçildiyse yedek); logda görünür, cevapta değil
 
 
 class LLMError(Exception):
@@ -54,9 +60,9 @@ class LLMError(Exception):
     REASON_MAX karakterle sınırlı (mesaj alanı istek alan adlarını anabilir, soru metnini değil).
     """
 
-    def __init__(self, status: int | None, reason: str = ''):
+    def __init__(self, status: int | None, reason: str = '', model: str | None = None):
         super().__init__(f'llm hatasi: {status} {reason}'.rstrip())
-        self.status, self.reason = status, reason
+        self.status, self.reason, self.model = status, reason, model
 
 
 REASON_MAX = 200
@@ -98,8 +104,9 @@ class GeminiProvider:
         from google.genai import types
 
         self.model, self.notice, self._types, self._key = model, NOTICES['gemini'], types, api_key
+        # retry_options verilmez = SDK hiç tekrar denemez. Tekrar deneme yalnızca FallbackProvider'da (bir kez, yedek
+        # modelle): SDK'nın gizli denemeleri kotayı kat kat harcıyordu.
         options = types.HttpOptions(timeout=TIMEOUT_S * 1000,  # milisaniye
-                                    retry_options=types.HttpRetryOptions(attempts=2),
                                     httpx_async_client=http_client)  # testlerde sahte aktarım
         self.client = genai.Client(api_key=api_key, http_options=options)
 
@@ -118,16 +125,16 @@ class GeminiProvider:
         try:
             r = await self.client.aio.models.generate_content(model=self.model, contents=contents, config=config)
         except errors.APIError as e:
-            raise LLMError(e.code, _gemini_reason(e, self._key)) from None
+            raise LLMError(e.code, _gemini_reason(e, self._key), self.model) from None
         except Exception as e:  # ağ, zaman aşımı
-            raise LLMError(None, type(e).__name__) from None
+            raise LLMError(None, type(e).__name__, self.model) from None
         usage = r.usage_metadata
         tokens = (usage.prompt_token_count, usage.candidates_token_count) if usage else (None, None)
         if (r.prompt_feedback and r.prompt_feedback.block_reason) or not r.candidates:
-            return Completion('', 'blocked', *tokens)
+            return Completion('', 'blocked', *tokens, model=self.model)
         reason = r.candidates[0].finish_reason
         finish = {types.FinishReason.STOP: 'ok', types.FinishReason.MAX_TOKENS: 'max_tokens'}.get(reason, 'blocked')
-        return Completion(r.text or '', finish, *tokens)
+        return Completion(r.text or '', finish, *tokens, model=self.model)
 
 
 class ClaudeProvider:
@@ -138,7 +145,7 @@ class ClaudeProvider:
 
         self.model, self.notice, self._key = model, NOTICES['claude'], api_key
         extra = {'http_client': http_client} if http_client else {}
-        self.client = anthropic.AsyncAnthropic(api_key=api_key, timeout=TIMEOUT_S, max_retries=1, **extra)
+        self.client = anthropic.AsyncAnthropic(api_key=api_key, timeout=TIMEOUT_S, max_retries=0, **extra)  # tekrar: FallbackProvider
 
     async def complete(self, system: str, messages: list[dict]) -> Completion:
         import anthropic
@@ -151,12 +158,32 @@ class ClaudeProvider:
         except anthropic.APIStatusError as e:
             err = e.body.get('error', {}) if isinstance(e.body, dict) else {}
             reason = _safe_reason([err.get('type', '') + ':', err.get('message')], self._key)
-            raise LLMError(e.status_code, reason) from None
+            raise LLMError(e.status_code, reason, self.model) from None
         except anthropic.APIConnectionError as e:
-            raise LLMError(None, type(e).__name__) from None
+            raise LLMError(None, type(e).__name__, self.model) from None
         text = ''.join(b.text for b in r.content if b.type == 'text')
         finish = {'end_turn': 'ok', 'max_tokens': 'max_tokens'}.get(r.stop_reason, 'blocked')  # refusal -> blocked
-        return Completion(text, finish, r.usage.input_tokens, r.usage.output_tokens)
+        return Completion(text, finish, r.usage.input_tokens, r.usage.output_tokens, model=self.model)
+
+
+class FallbackProvider:
+    """Ana model RETRY_ON_FALLBACK hatası verirse aynı isteği BİR kez yedek modelle dener; o da olmazsa yedeğin hatası
+    yukarı çıkar (asistan_mesgul). Yedeğin cevabı da ChatService'te aynı sayı/hüküm korumalarından geçer: korumalar
+    cevabın hangi modelden geldiğine bakmaz."""
+
+    def __init__(self, primary: Provider, fallback: Provider):
+        self.primary, self.fallback = primary, fallback
+        self.name, self.model, self.notice = primary.name, primary.model, primary.notice
+        self.fallback_model = fallback.model
+
+    async def complete(self, system: str, messages: list[dict]) -> Completion:
+        try:
+            return await self.primary.complete(system, messages)
+        except LLMError as e:
+            if e.status not in RETRY_ON_FALLBACK:
+                raise
+            log.info('LLM %s -> %s: yedek modele geciliyor (%s)', self.primary.model, self.fallback.model, e.status)
+        return await self.fallback.complete(system, messages)
 
 
 PROVIDERS = {'gemini': GeminiProvider, 'claude': ClaudeProvider}
@@ -173,5 +200,10 @@ def make_provider(environ=os.environ) -> Provider | None:
         log.info('LLM asistani: kapali (%s yok); sablon cevaplar', KEY_ENV[name])
         return None
     model = environ.get('DERMA_LLM_MODEL', DEFAULT_MODELS[name])
-    log.info('LLM asistani: %s (%s)', name, model)  # anahtar loglanmaz
-    return PROVIDERS[name](key, model)
+    fallback = environ.get('DERMA_LLM_FALLBACK_MODEL', DEFAULT_FALLBACK_MODELS.get(name, '')).strip()
+    primary = PROVIDERS[name](key, model)
+    if not fallback or fallback == model:
+        log.info('LLM asistani: %s (%s), yedek yok', name, model)  # anahtar loglanmaz
+        return primary
+    log.info('LLM asistani: %s (%s), yedek %s', name, model, fallback)
+    return FallbackProvider(primary, PROVIDERS[name](key, fallback))

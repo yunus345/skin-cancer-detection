@@ -247,7 +247,7 @@ class ChatService:
                 'fallback': problem is not None}
         aid = req.result.get('analysis_id')
         meta = {'analysis_id': aid if isinstance(aid, str) and _is_uuid(aid) else '-', 'problem': problem or '-',
-                'tokens': (out.input_tokens, out.output_tokens)}
+                'tokens': (out.input_tokens, out.output_tokens), 'model': out.model or '-'}
         return body, meta
 
 

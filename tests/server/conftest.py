@@ -79,3 +79,13 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         if 'live' in item.keywords:
             item.add_marker(skip)
+
+
+def pytest_terminal_summary(terminalreporter):
+    """Sağlayıcı yüzünden atlanan canlı testler özette AYRICA ve açıkça yazılır: geçti sayılmaz."""
+    skipped = [r for r in terminalreporter.stats.get('skipped', []) if 'atlandı (sağlayıcı)' in str(r.longrepr)]
+    if skipped:
+        terminalreporter.write_sep('=', f'atlandı (sağlayıcı): {len(skipped)} test; GEÇTİ SAYILMAZ, sonra tekrar '
+                                        'çalıştırın', red=True, bold=True)
+        for r in skipped:
+            terminalreporter.write_line(f'  {r.nodeid}')

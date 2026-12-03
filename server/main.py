@@ -24,7 +24,7 @@ from server.limits import MAX_BODY_BYTES, MAX_FILE_BYTES, ApiError, BodyLimitMid
     sniff, too_large
 from server.chat import MAX_CHAT_BODY, ChatService, parse_request
 from server.frontend import mount_frontend
-from server.llm import LLMError, make_provider
+from server.llm import RETRY_ON_FALLBACK, LLMError, make_provider
 from server.model_info import build_model_info
 from server.schemas import ChatResponse, Health, ModelResponse, PredictResponse
 
@@ -182,13 +182,14 @@ def create_app(model_dir: str | None = None, baselines_dir: str | None = None, d
         try:
             answer, meta = await state.chat.answer(req)
         except LLMError as e:
-            log.warning('sohbet llm hatasi: %s %s', e.status, e.reason)  # sebep: sağlayıcı hata alanları, soru yok
-            if e.status in (429, 503, 504):  # 429: kota doldu; 503/504: model yoğun ya da zaman aşımı (geçici)
+            log.warning('sohbet llm hatasi: model=%s %s %s', e.model or '-', e.status, e.reason)  # sebep: sağlayıcı hata alanları, soru yok
+            if e.status in RETRY_ON_FALLBACK:  # 429 kota, 503 yoğun, 504 zaman aşımı: geçici (yedek de denendi)
                 raise ApiError(503, 'asistan_mesgul', 'Asistan şu an yoğun. Birkaç dakika sonra '
                                'tekrar deneyin; öneri butonları çalışmaya devam eder.')
             raise ApiError(503, 'asistan_hata', 'Asistana şu an ulaşılamıyor. Öneri butonları çalışmaya devam eder.')
         # Log: soru ve cevap metni YOK (hasta bilgisi içerebilir). Yalnızca kimlik, koruma sonucu, token, süre.
-        log.info('sohbet %s koruma=%s token=%s/%s %d ms', meta['analysis_id'], meta['problem'], *meta['tokens'],
+        log.info('sohbet %s model=%s koruma=%s token=%s/%s %d ms', meta['analysis_id'], meta['model'],
+                 meta['problem'], *meta['tokens'],
                  (time.perf_counter() - started) * 1000)
         return answer
 

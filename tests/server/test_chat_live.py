@@ -44,11 +44,11 @@ def _chat(live, **kwargs):
     Kota dolunca kalan testler istek göndermeden atlanır (kotayı boşa harcamasın)."""
     global _quota_exhausted
     if _quota_exhausted:
-        pytest.skip('sağlayıcı yoğun/kota dolu; sonra tekrar deneyin')
+        pytest.skip('atlandı (sağlayıcı): önceki istek yoğun/kota dolu aldı, istek gönderilmedi')
     r = live.chat(**kwargs)
     if r.status_code == 503 and r.json().get('error') == 'asistan_mesgul':
         _quota_exhausted = True
-        pytest.skip('sağlayıcı yoğun/kota dolu (asistan_mesgul); sonra tekrar deneyin')
+        pytest.skip(f'atlandı (sağlayıcı): asistan_mesgul (yoğun/kota, yedek model de) {r.json().get("message")}')
     assert r.status_code == 200, r.text
     return r
 

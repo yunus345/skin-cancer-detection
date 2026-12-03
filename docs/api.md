@@ -292,6 +292,12 @@ kuralları açıklar. Çipler (öneri butonları) LLM'siz şablon cevaplarla ça
 ya da `claude` (`ANTHROPIC_API_KEY`, model `claude-haiku-5-5`, `pip install anthropic`). Model `DERMA_LLM_MODEL` ile
 değiştirilebilir. Seçili sağlayıcının anahtarı yoksa `assistant.llm: false`.
 
+**Yedek model** (`DERMA_LLM_FALLBACK_MODEL`; Gemini için varsayılan `gemini-3.5-flash-lite`, Claude için yok, boş =
+kapalı): ana model 429 / 503 / 504 verirse aynı istek **bir kez** yedek modelle denenir; o da olmazsa
+`503 asistan_mesgul`. Başka tekrar deneme yok (SDK'ların kendi tekrar denemeleri kapalı; kota boşa harcanmaz). Yedeğin
+cevabı da aynı sayı/hüküm korumalarından geçer. Cevabı hangi modelin verdiği yalnızca sunucu logunda görünür
+(`sohbet <id> model=... koruma=...`, içerik yok).
+
 **Gizlilik.** Anahtar verildiğinde soru ve sayısal sonuç seçili sağlayıcıya gönderilir; görüntü, Grad-CAM ve hasta adı
 asla gönderilmez. **Gemini ücretsiz katmanında** gönderilen içerik Google ürünlerini geliştirmek için kullanılabilir ve
 insan incelemeciler okuyabilir; Google'ın şartları ücretsiz hizmete hassas, gizli ya da kişisel bilgi gönderilmemesini
