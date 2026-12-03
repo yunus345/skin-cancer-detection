@@ -26,16 +26,19 @@ def main() -> int:
         print('GEMINI_API_KEY yok. Önce: export GEMINI_API_KEY=...')
         return 1
     key = raw.strip()
-    print(f'1) Anahtar: {len(raw)} karakter (boşluklar atılınca {len(key)}). Google AI Studio anahtarları genelde 39.')
+    # 2026-05-28'den beri AI Studio yeni anahtarları "auth key" olarak verir: 'AQ.' ile başlar (~53 karakter).
+    # Eski "standard" anahtarlar 'AIza' ile başlar (39 karakter). İkisi de x-goog-api-key başlığıyla gönderilir.
+    print(f'1) Anahtar: {len(raw)} karakter (boşluklar atılınca {len(key)}). '
+          'Beklenen: AQ. ile ~53 (yeni) ya da AIza ile 39 (eski).')
     if key != raw:
         print('   UYARI: başta/sonda boşluk ya da satır sonu var (sunucu artık bunları atıyor).')
     if key[:1] in '"\'' or key[-1:] in '"\'':
         print('   UYARI: anahtar tırnakla başlıyor/bitiyor; tırnaklar anahtarın parçası oldu. Tırnaksız export edin.')
-    if not key.startswith('AIza'):
-        print('   UYARI: AI Studio anahtarları "AIza" ile başlar; bu anahtar öyle başlamıyor.')
-    # Anahtar yalnızca harf, rakam, '-' ve '_' içerir. Başka karakter HTTP başlığını bozar: Google API'ye ulaşmadan
+    if not key.startswith(('AQ.', 'AIza')):
+        print('   UYARI: anahtar "AQ." ya da "AIza" ile başlamıyor; Gemini API anahtarı olmayabilir.')
+    # Anahtar yalnızca harf, rakam, '-', '_' ve '.' içerir. Başka karakter HTTP başlığını bozar: Google API'ye ulaşmadan
     # HTML "400 Bad Request" döner. Yalnızca bu yabancı karakterler ve sıraları yazdırılır (anahtarın kendisi değil).
-    odd = [(i + 1, repr(ch)) for i, ch in enumerate(key) if not (ch.isascii() and (ch.isalnum() or ch in '-_'))]
+    odd = [(i + 1, repr(ch)) for i, ch in enumerate(key) if not (ch.isascii() and (ch.isalnum() or ch in '-_.'))]
     if odd:
         print(f'   UYARI: anahtarda olmaması gereken {len(odd)} karakter var (sıra, karakter): {odd[:10]}')
     if '=' in key:
@@ -51,7 +54,8 @@ def main() -> int:
         if '<html' in str(e.message or e.details):
             print('   HTML hata sayfası: istek API\'ye ulaşmadı (başlık bozuk). Anahtar yanlış değer ya da yabancı '
                   'karakter içeriyor.')
-        print('   aistudio.google.com/apikey adresinden "Create API key" ile AIza... anahtarını kopyalayın.')
+        print('   aistudio.google.com/apikey: anahtarın ayrıntısını açıp "Copy key" ile tam değeri kopyalayın '
+              '(listedeki görünen değer kısaltılmış olabilir).')
         return 1
     except Exception as e:  # ör. ASCII dışı karakter: istek hiç gönderilemez (UnicodeEncodeError)
         print(f'   HATA {type(e).__name__}: istek gönderilemedi. Anahtardaki yabancı karakterlere bakın (1. adım).')
