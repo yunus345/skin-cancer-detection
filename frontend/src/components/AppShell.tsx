@@ -48,16 +48,24 @@ function TopBar() {
   );
 }
 
-/** Üç sütunlu sayfa: her ekran sol / orta / sağ içeriğini verir. */
-export function AppShell({ left, middle, right }: { left: ReactNode; middle: ReactNode; right: ReactNode }) {
+/**
+ * Sayfa: üst menü + gövde. Gövde ya üç bağımsız sütun (left / middle / right; Hasta Kayıtları, Ayarlar) ya da sayfanın
+ * kendi ızgarası (children; Yeni Analiz: satırlı ızgara, DESIGN.md "Yerleşim"). Üst menü her durumda aynı 1440 px
+ * kapsayıcıda: menünün sol kenarı sol sütunla, profilin sağ kenarı sağ sütunla aynı çizgide.
+ */
+export function AppShell(props: { left: ReactNode; middle: ReactNode; right: ReactNode } | { children: ReactNode }) {
   return (
     <div className={s.page}>
       <TopBar />
-      <main className={s.body}>
-        <div className={`${s.column} ${s.left}`}>{left}</div>
-        <div className={`${s.column} ${s.middle}`}>{middle}</div>
-        <div className={`${s.column} ${s.rightCol}`}>{right}</div>
-      </main>
+      {'children' in props ? (
+        props.children
+      ) : (
+        <main className={s.body}>
+          <div className={`${s.column} ${s.left}`}>{props.left}</div>
+          <div className={`${s.column} ${s.middle}`}>{props.middle}</div>
+          <div className={`${s.column} ${s.rightCol}`}>{props.right}</div>
+        </main>
+      )}
     </div>
   );
 }

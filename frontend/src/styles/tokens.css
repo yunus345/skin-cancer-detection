@@ -58,7 +58,7 @@
   --icerik-max: 1440px; /* geniş ekranda içerik ortalanır, yayılmaz */
   --sol-sutun: 260px;
   --sag-sutun: 380px;
-  --sinif-karti: 260px; /* "Olası sınıflar" / "Nasıl çalışır?" kartı; 4:3 fotoğraf bu genişlikte kartla aynı boyda */
+  --sinif-karti: 300px; /* "Olası sınıflar" / "Nasıl çalışır?" kartı; 1440'ta 4:3 fotoğraf (404x303) kartla aynı boyda */
   --sutun-arasi: var(--bosluk);
   --kart-arasi: var(--bosluk);
 

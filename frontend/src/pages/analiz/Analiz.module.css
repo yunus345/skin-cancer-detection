@@ -1,6 +1,80 @@
 /* Yeni Analiz (Figma 17:390 boş, 17:30 sonuç). Ölçüler DESIGN.md'den. */
 
-/* ---------- Başlık kartı ---------- */
+/* ---------- Izgara (2026-12-03): 260 / esnek / 380, aralık 16 ----------
+   Satır 1: hasta bilgisi | fotoğraf + kart | asistan (1-2)
+   Satır 2: kontrol listesi | risk + melanom | asistan
+   Satır 3: sınıf olasılıkları şeridi (tam genişlik)
+   Satır yükseklikleri içerikten gelir; aynı satırdaki hücreler satır boyuna uzar (stretch), böylece sütun altlarında boşluk
+   kalmaz. Asistan iki satırı kaplar ama satırları büyütmez: panel hücrede mutlak konumlu (aşağıda .cellAssistant). */
+.grid {
+  display: grid;
+  grid-template-columns: var(--sol-sutun) minmax(0, 1fr) var(--sag-sutun);
+  grid-template-areas:
+    'info  image   asst'
+    'check metrics asst'
+    'strip strip   strip';
+  gap: var(--bosluk);
+}
+.cellInfo {
+  grid-area: info;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk);
+  min-width: 0;
+}
+.cellImage {
+  grid-area: image;
+  min-width: 0;
+}
+.cellCheck {
+  grid-area: check;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cellMetrics {
+  grid-area: metrics;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cellStrip {
+  grid-area: strip;
+  min-width: 0;
+}
+/* Satır boyuna uzayan kartlar: içleri hücreyi doldurur, alt kenarlar hizalı */
+.cellCheck > *,
+.cellMetrics > .metrics {
+  flex: 1;
+}
+/* Izgarada kompakt: 1440x900'e en uzun içerikle (tarama notu) de sığsın */
+.cellMetrics .metric {
+  padding: var(--bosluk) var(--ic);
+}
+.cellMetrics .metricValue {
+  font-size: 36px;
+  letter-spacing: -1.44px;
+}
+.cellMetrics .caption {
+  margin-top: auto; /* kart uzarsa açıklama altta; değer ve çubuk üstte kalır */
+}
+/* Asistan: hücre satır 1-2'yi kaplar; panel hücreyi tam doldurur (inset 0). Panel akışta olsaydı uzun sohbet satırları
+   büyütürdü; mutlak konumla yüksekliği satırlardan gelir, mesajlar içeride kayar. */
+.cellAssistant {
+  grid-area: asst;
+  position: relative;
+  min-width: 0;
+  min-height: 420px;
+}
+.cellAssistant > * {
+  position: absolute;
+  inset: 0;
+}
+.cellAssistant .assistant {
+  height: auto; /* sabit clamp yüksekliği yerine hücrenin boyu (satır 1 + 2) */
+}
+
+/* ---------- Başlık kartı (yatay; Hasta Kayıtları) ---------- */
 .header {
   display: flex;
   align-items: center;
@@ -86,6 +160,75 @@
 .header {
   flex-wrap: wrap;
 }
+/* ---------- Hasta bilgisi kartı (Yeni Analiz ızgarası, dikey; Hasta Kayıtları yatay .header kullanır) ---------- */
+.infoCard {
+  display: flex;
+  flex: 1; /* hücreyi doldurur: eylemler kartın altında */
+  flex-direction: column;
+  gap: var(--bosluk);
+  padding: var(--ic);
+  background: var(--kart);
+}
+.infoTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.infoThumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  background: var(--beyaz);
+}
+.infoThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.infoText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.infoTitle {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.6px;
+  white-space: nowrap;
+}
+.infoActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto; /* kart satır boyuna uzarsa eylemler altta */
+}
+.infoActions .grow {
+  flex: 1; /* sonuçta "Kaydet" geniş, "+" kare */
+}
+.infoName {
+  flex: 1 1 100%; /* hasta adı kendi satırında */
+  min-width: 0;
+  height: 46px;
+  padding: 0 16px;
+  border: 0;
+  outline: 0;
+  background: var(--beyaz);
+  font-size: 14px;
+}
+.infoName::placeholder {
+  color: var(--metin-3);
+}
+.infoName:disabled {
+  opacity: 0.6;
+}
 .saveError {
   flex-basis: 100%;
   padding: 8px 10px;
@@ -123,7 +266,7 @@
   overflow: hidden;
 }
 .photoBox {
-  align-self: start; /* oranını korusun: satır kart yüzünden uzarsa fotoğraf gerilmez (DESIGN.md "Figma'dan farklar") */
+  align-self: center; /* oranını korusun; basık fotoğraf satırda dikeyde ortalı (DESIGN.md "Figma'dan farklar") */
   background: var(--kart);
   border: 1px solid var(--foto-cerceve);
 }
@@ -221,7 +364,7 @@
 .floatCard {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
   padding: 8px;
   background: var(--beyaz);
@@ -231,7 +374,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 8px 4px;
+  padding: 4px 8px 2px;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--metin-2);
@@ -240,7 +383,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 4px 8px 8px;
+  padding: 2px 8px 6px;
 }
 .decisionMain {
   font-size: 15px;
@@ -254,7 +397,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px 10px 10px;
+  padding: 6px 14px 6px 10px;
   background: var(--kart);
 }
 .step.dark {
@@ -303,7 +446,6 @@
   grid-template-columns: 1fr 1fr;
   gap: 6px;
   margin-top: auto; /* kart satır yüksekliğine uzarsa butonlar altta kalır */
-  padding-top: 2px;
 }
 .cardButtons button {
   padding: 0 10px;
@@ -390,10 +532,10 @@
   background: var(--metin);
 }
 .screenNote {
-  padding: 8px 10px;
+  padding: 6px 10px;
   background: var(--uyari-zemin);
   color: var(--uyari-metin);
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1.4;
 }
 .caption {
@@ -415,7 +557,81 @@
   line-height: 1.3;
 }
 
-/* ---------- Sınıf olasılıkları tablosu ---------- */
+/* ---------- Sınıf olasılıkları şeridi: 7 eşit hücre; dar ekranda 4 + 3 ---------- */
+.strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: var(--bosluk);
+  background: var(--kart);
+}
+.stripHead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.stripTitle {
+  font-size: 14px;
+  font-weight: 500;
+}
+.stripHint {
+  font-size: 12px;
+  color: var(--metin-2);
+}
+.stripCells {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.stripCell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 12px;
+  background: var(--beyaz);
+  border: 1.5px solid transparent; /* kenarlık hep var: karar hücresi vurgulanınca boyut oynamaz */
+}
+.stripCell.decided {
+  border-color: var(--metin);
+}
+.stripName {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stripMeta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--metin-2);
+  white-space: nowrap;
+}
+.stripValue {
+  margin-left: auto; /* yüzde hücrenin sağında */
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.36px;
+  color: var(--metin);
+}
+.stripValue.empty {
+  color: var(--metin-3);
+}
+.stripBar {
+  position: relative;
+  height: 4px;
+  background: var(--acik);
+}
+.stripBar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--metin);
+}
+
+/* ---------- Tablo (Hasta Kayıtları > Kayıt geçmişi) ---------- */
 .table {
   width: 100%;
   padding: 4px 12px;
@@ -499,32 +715,48 @@
   padding-top: 6px;
   overflow-y: auto;
 }
+/* Boş durum: üstten başlar (ortalanmaz), kısa açıklama + örnek sorular */
 .emptyChat {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  text-align: center;
-}
-.emptyChatIcon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
+  gap: 8px;
+  padding: 14px 16px;
   background: var(--beyaz);
 }
 .emptyChatTitle {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
 }
 .emptyChatText {
-  max-width: 250px;
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.45;
   color: var(--metin-2);
+}
+.examplesTitle {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--metin-3);
+}
+.examples {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.examples button {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  background: var(--kart);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.examples button:disabled {
+  color: var(--metin-2);
+  cursor: default;
 }
 .msgBot {
   display: flex;
@@ -599,26 +831,30 @@
 }
 
 /* ---------- Hekim kontrol listesi ---------- */
-.checklist {
+/* Kompakt (2026-12-03): ızgaranın 2. satırına sığsın (1440x900 kaydırmasız) */
+.checklist.checklist {
+  /* iki sınıf: Panel'in dolgusunu (ui.module.css) yükleme sırasından bağımsız ezsin */
   flex: 1;
-  gap: 12px;
+  gap: 8px;
+  padding: var(--bosluk) var(--ic);
 }
 .checkBox {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding: 14px;
+  gap: 5px;
+  padding: 8px 12px;
   background: var(--beyaz);
 }
 .checkTitle {
-  font-size: 13.5px;
+  font-size: 12px;
   font-weight: 500;
+  color: var(--metin-2);
 }
 .checkItem {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--metin-2);
   cursor: pointer;
 }
@@ -631,8 +867,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   background: var(--beyaz);
   border: 1.5px solid var(--onay-cerceve);
 }
@@ -648,7 +884,7 @@
   outline-offset: 2px;
 }
 .checkNote {
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.4;
   color: var(--metin-2);
 }
@@ -661,30 +897,37 @@
 
 /* ---------- Dar ekran ---------- */
 @media (max-width: 1100px) {
-  .header {
-    flex-wrap: wrap;
+  /* Tek sütun: önce hasta bilgisi ve analiz, sonra asistan, şerit, kontrol listesi */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'info' 'image' 'metrics' 'asst' 'strip' 'check';
   }
-  .imageRow,
-  .imageRow.result {
-    flex-wrap: wrap;
-    align-items: flex-start;
+  .cellAssistant > * {
+    position: static;
+  }
+  .cellAssistant .assistant {
+    height: 560px; /* akışta: sabit boy, mesajlar içeride kayar */
+  }
+  .stripCells {
+    grid-template-columns: repeat(4, minmax(0, 1fr)); /* 4 + 3 */
   }
 }
 @media (max-width: 640px) {
-  .photoBox,
-  .dropzone,
-  .floatCard {
-    flex: 1 1 100%;
-  }
-  .metrics {
-    grid-template-columns: 1fr;
+  .imageRow {
+    grid-template-columns: minmax(0, 1fr);
   }
   .headerActions {
-    flex-wrap: wrap;
+    flex-wrap: wrap; /* Hasta Kayıtları yatay başlığı */
     width: 100%;
   }
   .nameInput {
     flex: 1;
+  }
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+  .stripCells {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .dropButtons {
     flex-wrap: wrap;

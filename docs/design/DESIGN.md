@@ -49,6 +49,51 @@ Frontend bu belgeye göre yazılır. Figma'ya tekrar bakmak gerekmesin diye öl�
     260, orta esnek, sağ 380.
   - Kabul: 1440×900 ve 1920×1080'de dört ekranda (Yeni Analiz boş ve sonuç, Hasta Kayıtları, Ayarlar) ölçüldü. Aynı
     satırdaki kartların üst ve alt kenarları piksel olarak aynı.
+  - Yeni Analiz için bu maddelerin bir kısmı aşağıdaki "Yeni Analiz ızgarası" ile değişti (sınıf kartı 300 px, basık
+    fotoğraf ortalı, asistan satır boyunda, sınıf olasılıkları şerit). Hasta Kayıtları ve Ayarlar bu maddelerle kalır.
+- **Yeni Analiz ızgarası (2026-12-03, ikinci yerleşim düzeltmesi, kullanıcı isteği):** üç sütun bağımsız uzadığı için
+  sağ sütun (asistan + 7 satırlık tablo) uzun, sol sütun kısa kalıyordu; 1440×900'de sayfa kayıyordu. Sayfa artık
+  satırlı bir ızgara: sütunlar 260 / esnek / 380, aralık 16.
+
+  | Satır | Sol (260) | Orta (esnek) | Sağ (380) |
+  |---|---|---|---|
+  | 1 | Hasta bilgisi kartı + sabit uyarı | Mod seçici; yükleme alanı ya da fotoğraf + "Nasıl çalışır?" ya da "Olası sınıflar" | Asistan (satır 1-2) |
+  | 2 | Hekim kontrol listesi | Risk seviyesi + Melanom olasılığı | (asistan) |
+  | 3 | Sınıf olasılıkları şeridi, tam genişlik | | |
+
+  - **Satır yüksekliği içerikten gelir.** Aynı satırdaki hücreler satır boyuna uzar (stretch). Böylece üç sütunun alt
+    kenarı aynı çizgide ve hiçbir sütunun altında boşluk kalmaz. Kart uzarsa eylemleri ve açıklamaları altta kalır
+    (`margin-top: auto`). Bu, önceki "hug" ilkesinin Yeni Analiz'deki istisnası: kart içeriğinden bağımsız uzamaz,
+    yalnızca satırdaki en uzun komşusu kadar uzar.
+  - **Asistan satır 1-2'yi tam kaplar.** Üst kenarı satır 1 ile, alt kenarı Risk/Melanom kartlarının alt kenarıyla
+    hizalıdır. Panel hücrede mutlak konumludur (`inset: 0`), bu yüzden uzun sohbet satırları büyütmez: mesajlar içeride
+    kayar, soru kutusu altta sabit. Boş durumda üstte kısa açıklama ve 3 örnek soru durur. Örnekler yalnızca
+    olasılıklardan cevaplanabilen sorulardır ve sonuç varken tıklanınca sorulur.
+  - **Hasta bilgisi kartı dikey:** küçük resim + başlık + durum etiketi, tarih, en altta hasta adı (tam genişlik) +
+    Kaydet + "+" (boşken yükle / kamera). Sabit uyarı ("Araştırma amaçlıdır…") kartın altında, her durumda görünür.
+  - **"Son analizler" ve "Yüksek riskli kayıtlar" Yeni Analiz'den kalktı.** 900 px yükseklikte yerleri yok; aynı bilgi
+    Hasta Kayıtları'nda (risk filtresiyle) var.
+  - **Sınıf olasılıkları yatay şerit:** 7 eşit hücre. Her hücrede sınıf adı; kod, tür noktası ve tür (öncül / kötü
+    huylu / iyi huylu); sağda yüzde; altta 4 px çubuk. **Sıra sabittir** (`/model` sınıf sırası): olasılığa göre
+    sıralansaydı hücreler her analizde yer değiştirir, hekim aynı sınıfı her seferinde yeniden arardı. Seçili modda
+    modelin kararı olan sınıfın hücresi 1.5 px koyu kenarlıkla vurgulanır. Analizden önce "—". 1100 px altında 4 + 3,
+    640 px altında 2'li.
+  - **Basık fotoğraf satırda dikeyde ortalı.** Fotoğraf oranını korur; satırı yandaki kart belirliyorsa fotoğrafın
+    üstünde ve altında eşit boşluk kalır.
+  - **Sınıf kartı 300 px** (`--sinif-karti`): 1440'ta fotoğraf 404 px genişlik alır; 4:3 fotoğraf (404×303) kartla aynı
+    boydadır. Tarama eşiği aşıldığında "(tarama eşiği aşıldı)" karar satırından alt satıra indi: karar tek satır kalır.
+  - **Tarama notu Melanom kartında.** "Tarama modu: melanom olasılığı eşiğin üstünde…" notunun konusu melanom eşiği.
+    Not daha önce Risk kartındaydı; orada kartı uzatıyor, Melanom kartının altını boş bırakıyordu.
+  - **Kompakt ölçüler (yalnızca bu ızgarada):** metrik kartları dolgusu 16/24 ve değeri 36 px. Hekim kontrol listesi
+    dolgusu 16/24, onay kutusu 16 px, başlığı "ABCDE değerlendirmesi" ve notu "Modele gönderilmez, skora çevrilmez.".
+  - **Üst menü aynı 1440 px kapsayıcıda.** Menünün sol kenarı sol sütunla, profilin sağ kenarı sağ sütunla aynı
+    çizgide; menü solda kalır.
+  - **Ayarlar sol menüsü tek satır:** başlık 14 px ve `nowrap`, ikon kutusu 36 px, alt yazı tek satır (taşarsa "…").
+    "Analiz varsayılanları" 260 px sütunda kırılmaz.
+  - Kabul (ölçüldü): 1440×900'de Yeni Analiz boş ve sonuç durumunda kaydırma yok (sayfa yüksekliği 900). 4 senaryo ×
+    Normal/Tarama modu denendi; en uzun içerikte (tarama eşiği aşıldı + "Emin değil") şeridin alt kenarı 896 px'te.
+    Üç sütunun alt kenarı aynı, şeridin sol ve sağ kenarı sol ve sağ sütunla aynı. Menünün sol kenarı ve profilin sağ
+    kenarı da sütunlarla aynı çizgide: 1440'ta 24 / 1416, 1920'de 264 / 1656 px.
 - Giriş ekranı demo (buton "Demo girişi", alanlar isteğe bağlı), Ayarlar'da oturum zaman aşımı yok, akiec adı, risk
   skalası renkleri, 7 sınıflık tablo, karar ile en olası sınıfın ayrı gösterimi: ayrıntılar aşağıda ve "Adım 2" bölümünde.
 
@@ -156,7 +201,7 @@ Giriş ekranı sol paneli: `linear-gradient(124deg, #D0CBC0 0%, #E3E1DA 36%, #EC
 | Sınıf kartı | ilk 3 sınıf; 1. satır siyah, diğerleri `--kart`; sıra kutusu 30 px; altta Grad-CAM / Orijinal | 3, 4 |
 | Risk kartı | 42 px değer, 3 parçalı skala (20 px yükseklik, ara 5), "Düşük · Orta · Yüksek"; altında kural açıklaması (metin `docs/api.md`) | 3, 4 |
 | Melanom kartı | 42 px yüzde, `--acik` çubuk üstünde `--melanom` dolgu, siyah 2×28 eşik çizgisi | 3, 4 |
-| Sınıf olasılıkları tablosu | Sınıf / Kod / Tür (nokta + iyi huylu / kötü huylu / öncül) / Olasılık; 7 sınıfın hepsi | 2, 3 |
+| Sınıf olasılıkları şeridi | 7 eşit hücre, sabit sıra: ad; kod + tür noktası + tür; yüzde; 4 px çubuk; karar sınıfı koyu kenarlık (Figma'da tablo; bkz. "Yeni Analiz ızgarası") | 2, 3 |
 | Asistan paneli | başlık (44 px siyah ikon), mesaj balonları (asistan beyaz, hekim siyah), chip'ler, soru kutusu | 2, 3, 4 |
 | Hekim kontrol listesi | ABCDE, 17 px onay kutuları (seçili siyah + beyaz tik) | 2, 3 |
 | Kayıt geçmişi tablosu | Tarih / Sonuç / Risk / Mod | 4 |
@@ -171,14 +216,15 @@ Yeni Analiz'e gider; e-posta ve şifre alanları kaldırılmaz ama zorunlu deği
 yapılmazsa oturum kapanır" satırı **"Demo: gerçek hesap yok, veriler yalnızca bu tarayıcıda"** olur. "Şifremi unuttum"
 ve "Beni hatırla" kaldırılır.
 
-**2. Yeni Analiz, boş.** Sol: son analizler ve yüksek riskli kayıtlar (IndexedDB'den), hekim kontrol listesi. Orta:
+**2. Yeni Analiz, boş.** (Yerleşim 2026-12-03'ten beri ızgara: "Figma'dan farklar > Yeni Analiz ızgarası"; son analizler
+ve yüksek riskli kayıtlar Hasta Kayıtları'nda.) Sol: son analizler ve yüksek riskli kayıtlar (IndexedDB'den), hekim kontrol listesi. Orta:
 yükleme alanı ve "Nasıl çalışır?" 3 adım kartı. Yükleme alanı altında sabit uyarı: **"Yalnızca dermoskopi görüntüsü
 yükleyin. JPG veya PNG, en fazla 10 MB."** Dermoskopi algılayıcısı yok; yalnızca dosya türü ve boyutu kontrol edilir.
 Sağ: asistan "Henüz analiz yok", chip'ler "Model nasıl çalışır?" ve "Hangi görüntüler uygun?"; soru kutusu pasif.
 
 **3. Yeni Analiz, sonuç.** Başlıkta analiz numarası, tarih, **hasta adı alanı + Kaydet** (kayıt IndexedDB'ye gider).
 Sınıf kartı ilk 3 sınıfı ve "Emin değil" etiketini gösterir. Grad-CAM / Orijinal geçişi. Risk ve melanom kartları,
-asistan şablon özeti, 7 sınıflık tablo.
+asistan şablon özeti, 7 sınıflık şerit.
 
 **4. Hasta Kayıtları.** Sol: hasta listesi + risk filtresi (Tümü / Yüksek / Orta / Düşük). Orta: seçili hastanın kaydı;
 tarih seçici yalnızca hangi kaydın gösterildiğini değiştirir (fotoğraf karşılaştırma yok). Sağ: asistan (seçili kayıt
@@ -245,7 +291,7 @@ uyarısı, asistan otomatik özet. **"Oturum zaman aşımı" satırı kaldırıl
    (karar mel).
 3. ✅ **akiec adı:** "Aktinik keratoz / Bowen" (HAM10000'de akiec ikisini kapsar).
 4. ✅ **Risk skalası:** aktif parça risk rengini alır (`--risk-dusuk` / `--risk-orta` / `--risk-yuksek`), diğerleri %30 saydam.
-5. ✅ **Sınıf olasılıkları tablosu:** 7 sınıfın hepsi (Figma 5 satır gösteriyor).
+5. ✅ **Sınıf olasılıkları:** 7 sınıfın hepsi (Figma 5 satır gösteriyor). 2026-12-03'ten beri yatay şerit, sabit sıra.
 6. ✅ **PDF rapor tarayıcıda üretilir** (kayıt tarayıcıda, sunucuya veri gitmez); backend'de rapor uç noktası yok.
 7. ✅ **Grad-CAM sınıfa göre:** iki modun kararı için ayrı harita (aynıysa tek). Görüntünün üstünde "Grad-CAM: <sınıf>
    için" etiketi. Model hakkında kartına not: "Grad-CAM yalnızca seed 42 modelinden üretilir; olasılıklar iki modelin

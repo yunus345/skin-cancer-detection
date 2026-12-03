@@ -6,20 +6,18 @@ import { api, ApiError, type Mode } from '../api';
 import { checkUpload } from '../api/upload';
 import { chipAnswer, CHIP_LABEL, CHIPS_EMPTY, CHIPS_RESULT, reportMessage, type ChipId } from '../assistant';
 import { chatErrorText, chatRequest, type Message } from '../chat';
-import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
-import { ModelWaiting, Panel } from '../components/ui';
+import { ModelWaiting } from '../components/ui';
 import { useModelInfo } from '../api/useModelInfo';
 import { DOCTOR } from '../demo';
 import { addRecord, patientKey, updateRecord, type RecordEntry } from '../records/db';
 import { downscale } from '../records/images';
-import { RecordRow } from '../records/RecordRow';
-import { recordNo, useRecords } from '../records/useRecords';
+import { recordNo } from '../records/useRecords';
 import { useReport } from '../report/generate';
 import { useSettings } from '../settings';
 import s from './analiz/Analiz.module.css';
 import { EMPTY_ABCDE, useFilePickers, type Abcde, type Status } from './analiz/helpers';
-import { AnalysisHeader, AssistantPanel, Checklist, ClassTable, Disclaimer, ImageArea, MetricCards, type AskLock } from './analiz/parts';
+import { AnalysisHeader, AssistantPanel, Checklist, ClassStrip, Disclaimer, ImageArea, MetricCards, type AskLock } from './analiz/parts';
 
 export default function YeniAnaliz() {
   const settings = useSettings();
@@ -44,8 +42,6 @@ export default function YeniAnaliz() {
   const [saved, setSaved] = useState<RecordEntry | null>(null);
   const report = useReport();
   const [saveError, setSaveError] = useState<string | null>(null);
-  const { records } = useRecords();
-  const navigate = useNavigate();
 
   // /model gelince sorulur: sunucu açılırken (503) sorulsaydı rozet model hazır olduktan sonra da "ulaşılamıyor" kalırdı.
   useEffect(() => {
@@ -226,41 +222,17 @@ export default function YeniAnaliz() {
     onSend: onAsk,
   };
 
-  // Sol sütun listeleri tarayıcıdaki kayıtlardan.
-  const todayStr = new Date().toDateString();
-  const today = records.filter((r) => new Date(r.created_at).toDateString() === todayStr);
-  const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
-  const highRisk = records.filter((r) => r.risk === 'yuksek' && new Date(r.created_at).getTime() >= weekAgo);
-  const open = (r: RecordEntry) => navigate(`/kayitlar?kayit=${r.id}`); // Hasta Kayıtları ekranı adım 3d'de
-
   // Özet her zaman seçili modun özeti: mod değişince ilk mesaj da değişir.
   const messages: Message[] = result && settings.auto_summary ? [{ role: 'bot', text: result.modes[mode].summary }, ...chat] : chat;
 
   return (
     <>
       {pickers.inputs}
-      <AppShell
-        left={
-          <>
-            <Panel title="Son analizler" subtitle={today.length ? `Bugün ${today.length} kayıt` : 'Bugün kayıt yok'}>
-              {today.length === 0 ? (
-                <p className={s.emptyList}>Bir analizi hasta adıyla kaydedince burada görünür.</p>
-              ) : (
-                today.slice(0, 4).map((r) => <RecordRow key={r.id} record={r} info={info} current={r.id === saved?.id} onClick={() => open(r)} />)
-              )}
-            </Panel>
-            <Panel title="Yüksek riskli kayıtlar" subtitle="Son 7 gün">
-              {highRisk.length === 0 ? (
-                <p className={s.emptyList}>Kayıt yok.</p>
-              ) : (
-                highRisk.slice(0, 4).map((r) => <RecordRow key={r.id} record={r} info={info} showDate onClick={() => open(r)} />)
-              )}
-            </Panel>
-            <Checklist value={abcde} onChange={changeAbcde} />
-          </>
-        }
-        middle={
-          <>
+      {/* Izgara (DESIGN.md "Yerleşim"): satır 1 hasta bilgisi | fotoğraf | asistan (1-2), satır 2 kontrol listesi | risk +
+          melanom, satır 3 sınıf olasılıkları şeridi. Son analizler / yüksek riskli listeleri Hasta Kayıtları'nda. */}
+      <AppShell>
+        <main className={s.grid}>
+          <div className={s.cellInfo}>
             <AnalysisHeader
               status={status}
               photoUrl={photoUrl}
@@ -270,6 +242,8 @@ export default function YeniAnaliz() {
               save={{ name, onName: setName, onSave: save, saving, savedNo: saved ? recordNo(saved.number) : null, error: saveError }}
             />
             <Disclaimer />
+          </div>
+          <div className={s.cellImage}>
             <ImageArea
               status={status}
               photoUrl={photoUrl}
@@ -287,16 +261,21 @@ export default function YeniAnaliz() {
               onOpenCamera={pickers.openCamera}
               onRetry={() => file && analyze(file)}
             />
-            <MetricCards result={result} mode={mode} info={info} />
-          </>
-        }
-        right={
-          <>
+          </div>
+          <div className={s.cellAssistant}>
             <AssistantPanel messages={messages} chips={result ? CHIPS_RESULT : CHIPS_EMPTY} hasResult={!!result} onChip={onChip} ask={ask} />
-            <ClassTable result={result} info={info} />
-          </>
-        }
-      />
+          </div>
+          <div className={s.cellCheck}>
+            <Checklist value={abcde} onChange={changeAbcde} />
+          </div>
+          <div className={s.cellMetrics}>
+            <MetricCards result={result} mode={mode} info={info} />
+          </div>
+          <div className={s.cellStrip}>
+            <ClassStrip result={result} mode={mode} info={info} />
+          </div>
+        </main>
+      </AppShell>
     </>
   );
 }

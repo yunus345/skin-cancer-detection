@@ -6,9 +6,9 @@
 .menuItem {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   width: 100%;
-  padding: 8px 10px 8px 8px;
+  padding: 8px 8px 8px 6px;
   text-align: left;
 }
 .menuItem[aria-current='true'] {
@@ -20,8 +20,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   background: var(--beyaz);
 }
 .menuItem[aria-current='true'] .menuIcon {
@@ -36,13 +36,18 @@
   flex-direction: column;
   min-width: 0;
 }
+/* Menü yazıları tek satır (2026-12-03): "Analiz varsayılanları" 260 px sütunda kırılmasın */
 .menuTitle {
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
 }
 .menuSub {
-  font-size: 12.5px;
+  overflow: hidden;
+  font-size: 12px;
   color: var(--metin-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .head {

@@ -217,7 +217,7 @@ function useRecordView({ patient, record, info, onSelect }: {
               ]}
             />
           </div>
-          <div className={`${a.imageRow} ${a.result}`}>
+          <div className={a.imageRow}>
             <div className={a.photoBox}>
               {imageUrl && <LesionImage src={imageUrl} heatmap={gradcamOn ? heatmap?.image : null} opacity={settings.gradcam_opacity} alt={`Kayıt ${recordNo(record.number)} fotoğrafı`} />}
               {gradcamOn && heatmap && (
