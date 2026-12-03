@@ -4,8 +4,8 @@
 .header {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px;
+  gap: var(--bosluk);
+  padding: var(--bosluk) var(--ic);
   background: var(--kart);
 }
 .headerThumb {
@@ -98,7 +98,7 @@
 .imageArea {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--bosluk);
 }
 .imageTop {
   display: flex;
@@ -107,29 +107,32 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+/* Satır mantığı (2026-12-03): fotoğraf/yükleme alanı ile yanındaki kart aynı satırda, eşit yükseklikte, üstten hizalı.
+   Satırın yüksekliği içerikten gelir: fotoğrafın en-boy oranı ya da kartın içeriği, hangisi büyükse. */
 .imageRow {
-  display: flex;
-  gap: 20px;
-  align-items: flex-start;
-}
-.imageRow.result {
-  align-items: flex-end; /* sonuçta sınıf kartı fotoğrafın alt hizasında (Figma 17:30) */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--sinif-karti);
+  gap: var(--bosluk);
+  align-items: stretch;
 }
 
-/* Fotoğraf / yükleme kutusu: 356 × 476 */
+/* Fotoğraf kutusu fotoğrafın oranında: LesionImage akışta, genişlik %100, yükseklik orandan. Üstte/altta boşluk yok. */
 .photoBox,
 .dropzone {
   position: relative;
-  flex: 0 0 356px;
-  height: 476px;
   overflow: hidden;
 }
 .photoBox {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  align-self: start; /* oranını korusun: satır kart yüzünden uzarsa fotoğraf gerilmez (DESIGN.md "Figma'dan farklar") */
   background: var(--kart);
   border: 1px solid var(--foto-cerceve);
+}
+.photoBox .statusBox {
+  position: absolute; /* yükleniyor / hata kutusu fotoğrafın üstünde, ortada */
+  top: 50%;
+  left: 50%;
+  width: calc(100% - 2 * var(--bosluk));
+  transform: translate(-50%, -50%);
 }
 .heatmapLabel {
   position: absolute;
@@ -142,8 +145,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  padding: 24px;
+  gap: var(--bosluk);
+  padding: var(--ic);
   background: rgba(255, 255, 255, 0.6);
   border: 1.5px dashed var(--kesikli-cerceve);
   box-shadow: var(--golge-yukleme);
@@ -219,7 +222,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  flex: 0 0 300px;
+  min-width: 0;
   padding: 8px;
   background: var(--beyaz);
   box-shadow: var(--golge-kart);
@@ -299,6 +302,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
+  margin-top: auto; /* kart satır yüksekliğine uzarsa butonlar altta kalır */
   padding-top: 2px;
 }
 .cardButtons button {
@@ -310,13 +314,14 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--kart-arasi);
-  flex: 1;
+  align-items: stretch; /* iki kart aynı satırda: eşit yükseklik */
 }
+/* Kompakt (2026-12-03): sayı, çubuk ve açıklama alt alta, aralarında esneyen boşluk yok. */
 .metric {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 18px;
+  gap: 10px;
+  padding: var(--ic);
   background: var(--kart);
   min-width: 0;
 }
@@ -338,8 +343,7 @@
   color: var(--metin-3);
 }
 .spacer {
-  flex: 1;
-  min-height: 8px;
+  display: none; /* eskiden kartı sütun boyuna esnetiyordu */
 }
 .scale {
   display: grid;
@@ -459,9 +463,10 @@
 }
 
 /* ---------- Asistan ---------- */
+/* Sabit yükseklik (2026-12-03): ekran yüksekliğine göre; mesajlar kendi içinde kayar, soru kutusu altta sabit.
+   Sohbet uzayınca sayfa uzamaz. 100vh - (üst dolgu + menü + boşluk + alt dolgu). */
 .assistant {
-  flex: 1;
-  min-height: 420px;
+  height: clamp(480px, calc(100vh - 2 * var(--ic) - 58px - var(--bosluk)), 760px);
   gap: 12px;
 }
 .assistantHead {
@@ -490,6 +495,7 @@
   flex: 1;
   flex-direction: column;
   gap: 10px;
+  min-height: 0; /* flex içinde kayabilmesi için: yoksa içerik kadar uzar, paneli taşırır */
   padding-top: 6px;
   overflow-y: auto;
 }
@@ -669,10 +675,6 @@
   .dropzone,
   .floatCard {
     flex: 1 1 100%;
-  }
-  .photoBox,
-  .dropzone {
-    height: 360px;
   }
   .metrics {
     grid-template-columns: 1fr;

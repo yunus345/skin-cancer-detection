@@ -52,11 +52,15 @@
   --golge-yukleme: 0 20px 44px rgba(26, 23, 13, 0.08);
   --golge-satir: 0 2px 6px rgba(26, 23, 13, 0.05);
 
-  /* Yerleşim */
-  --sol-sutun: 290px;
-  --sag-sutun: 400px;
-  --sutun-arasi: 16px;
-  --kart-arasi: 14px;
+  /* Yerleşim. Tek boşluk ölçüsü (2026-12-03): kartlar/sütunlar arası --bosluk, kart içi dolgu --ic. */
+  --bosluk: 16px;
+  --ic: 24px;
+  --icerik-max: 1440px; /* geniş ekranda içerik ortalanır, yayılmaz */
+  --sol-sutun: 260px;
+  --sag-sutun: 380px;
+  --sinif-karti: 260px; /* "Olası sınıflar" / "Nasıl çalışır?" kartı; 4:3 fotoğraf bu genişlikte kartla aynı boyda */
+  --sutun-arasi: var(--bosluk);
+  --kart-arasi: var(--bosluk);
 
   /* Köşe yuvarlaklığı her yerde 0: kasıtlı olarak değişken yok. */
 }

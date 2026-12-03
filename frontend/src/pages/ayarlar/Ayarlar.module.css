@@ -1,7 +1,7 @@
 /* Ayarlar (Figma 17:1045). */
 
 .menu {
-  flex: 1;
+  /* içerik kadar (hug) */
 }
 .menuItem {
   display: flex;
@@ -49,8 +49,8 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 14px;
-  padding: 14px;
+  gap: var(--bosluk);
+  padding: var(--bosluk) var(--ic);
   background: var(--kart);
 }
 .headIcon {
@@ -133,8 +133,8 @@
 .model {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 20px;
+  gap: var(--bosluk);
+  padding: var(--ic);
   background: var(--menu);
   color: var(--beyaz);
 }

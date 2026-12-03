@@ -1,8 +1,7 @@
 /* Hasta Kayıtları (Figma 17:723). Ortak parçalar Analiz.module.css'ten gelir; burada yalnızca bu ekrana özgü olanlar. */
 
 .patients {
-  flex: 1;
-  min-height: 240px;
+  /* içerik kadar (hug); sütunu doldurmak için uzamaz */
 }
 .count {
   font-size: 12.5px;
@@ -96,12 +95,11 @@
 
 .empty {
   display: flex;
-  flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  min-height: 360px;
+  padding: 48px var(--ic);
   text-align: center;
 }
 .emptyTitle {

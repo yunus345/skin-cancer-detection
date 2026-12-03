@@ -8,8 +8,8 @@ Frontend bu belgeye göre yazılır. Figma'ya tekrar bakmak gerekmesin diye öl�
 
 ## Figma'dan farklar (kullanıcı kararları, Figma güncellenmedi)
 
-- **Uygulama adı yok (2026-11-26):** "Derma Analiz" yazısı hiçbir ekranda yok; logo yerinde yalnızca halka ikonu
-  (`icons/logo.svg`). Tarayıcı sekmesi başlığı: **"Cilt lezyonu analizi"**. (Kod içindeki `derma-analiz` depolama
+- **Uygulama adı yok (2026-11-26):** "Derma Analiz" yazısı hiçbir ekranda yok. Halka ikonu da 2026-12-03'te kaldırıldı
+  (aşağıda "Yerleşim düzeltmesi"). Tarayıcı sekmesi başlığı: **"Cilt lezyonu analizi"**. (Kod içindeki `derma-analiz` depolama
   anahtarları yalnızca teknik ad, ekranda görünmez.)
 - **Demo hekim profili (2026-11-26):** "Dr. Ayşe Demir / AD" yerine **"Dr. Y. Emre Özkan"**, avatar **"YÖ"**, alt yazı
   "Demo hesabı". Mock veriler ve PDF şablonu da bu adı kullanır (`frontend/src/demo.ts` → `DOCTOR`).
@@ -27,6 +27,28 @@ Frontend bu belgeye göre yazılır. Figma'ya tekrar bakmak gerekmesin diye öl�
   en olası sınıf, risk ve nedeni + genel kural, tarama uyarısı (eşik aşıldıysa), diğer modun kararı (tek satır); 7 sınıf;
   model sürümü, eşikler, dış test, seed 42 notu; altta "Karar destek amaçlıdır, tanı hekime aittir." Rapor kaydın
   kaydedildiği modla üretilir. Dosya adında ve PDF metadata'sında hasta adı yoktur (`rapor-0003.pdf`).
+- **Yerleşim düzeltmesi (2026-12-03, kullanıcı isteği):** ekranlar simetrik ve orantılı değildi; kök sebep üç sütunun
+  bağımsız uzaması ve kartların içeriğe göre değil sütun boyuna göre esnemesiydi. Yeni Analiz, Hasta Kayıtları ve
+  Ayarlar'da aynı ilke:
+  - Üst menüde **halka amblemi yok**; siyah menü şeridi sola hizalı, arama ve profil sağda.
+  - İçerik **en fazla 1440 px, ortalı** (`--icerik-max`); geniş ekranda yayılmaz.
+  - **Kartlar içerik kadar (hug).** Sütunlar `align-items: start`; hiçbir kart sütunu doldurmak için uzamaz. Sol
+    sütunun altı boş kalabilir. Risk ve Melanom olasılığı kartları kompakt: sayı, çubuk ve açıklama alt alta, aralarında
+    esneyen boşluk yok.
+  - **Orta sütun satır mantığıyla:** aynı satırdaki kartlar aynı yükseklikte, üstten hizalı (grid satırı). Fotoğraf ile
+    "Olası sınıflar" yan yana; Figma'daki "kart fotoğrafın üstüne biner" düzeni kalktı. Fotoğraf kutusu **fotoğrafın
+    en-boy oranında** (`LesionImage` akışta, genişlik %100, yükseklik orandan); üstünde/altında boş alan yok, Grad-CAM
+    katmanı aynı `viewBox` ile tam oturur. Sınıf kartı 260 px; bu genişlikte 4:3 bir fotoğraf (HAM10000) kartla aynı
+    boydadır. Fotoğraf daha uzunsa kart uzar ve butonları altta kalır. Daha basıksa (ör. 16:9) satırı kart belirler ve
+    fotoğrafın altında boşluk kalır; fotoğraf gerilmez. Boş durumda yükleme alanı ile "Nasıl çalışır?" aynı boyda;
+    yükleme alanı içerik kadar.
+  - **Asistan paneli sabit yükseklikte:** ekran yüksekliğine göre, 480 ile 760 px arası. Mesajlar panelin içinde kayar,
+    soru kutusu altta sabit; sohbet uzayınca sayfa uzamaz. Sınıf olasılıkları (Hasta Kayıtları'nda kayıt geçmişi)
+    panelin altında.
+  - **Tek boşluk ölçüsü:** kartlar ve sütunlar arası 16 px (`--bosluk`), kart iç dolgusu 24 px (`--ic`). Sütunlar: sol
+    260, orta esnek, sağ 380.
+  - Kabul: 1440×900 ve 1920×1080'de dört ekranda (Yeni Analiz boş ve sonuç, Hasta Kayıtları, Ayarlar) ölçüldü. Aynı
+    satırdaki kartların üst ve alt kenarları piksel olarak aynı.
 - Giriş ekranı demo (buton "Demo girişi", alanlar isteğe bağlı), Ayarlar'da oturum zaman aşımı yok, akiec adı, risk
   skalası renkleri, 7 sınıflık tablo, karar ile en olası sınıfın ayrı gösterimi: ayrıntılar aşağıda ve "Adım 2" bölümünde.
 
@@ -103,6 +125,8 @@ Giriş ekranı sol paneli: `linear-gradient(124deg, #D0CBC0 0%, #E3E1DA 36%, #EC
 | Etiket / tablo başlığı | 11.5 px | |
 
 ## Yerleşim (masaüstü, tasarım genişliği 1440 px)
+
+> 2026-12-03'ten beri geçerli ölçüler "Figma'dan farklar > Yerleşim düzeltmesi"nde; bu bölüm Figma'nın orijinali.
 
 - Sayfa: dolgu üst 22, yan 24, alt 24. Üst menü ile gövde arası 18.
 - **Üst menü:** solda logo (30 px ikon + yazı, 330 px alan); ortada siyah şerit (`--menu`, dolgu 5, sekmeler arası 2,

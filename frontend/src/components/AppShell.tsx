@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { NavLink, Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { DOCTOR } from '../demo';
 import { Icon, type IconName } from './Icon';
 import s from './AppShell.module.css';
@@ -19,10 +19,6 @@ function TopBar() {
   const search = (v: string) => navigate(v ? `/kayitlar?ara=${encodeURIComponent(v)}` : '/kayitlar', { replace: pathname === '/kayitlar' });
   return (
     <header className={s.top}>
-      {/* Uygulama adı yok (kullanıcı kararı): yalnızca halka ikonu. */}
-      <Link to="/analiz" className={s.logo} aria-label="Yeni Analiz">
-        <Icon name="logo" size={30} />
-      </Link>
       <nav className={s.menu} aria-label="Ana menü">
         {TABS.map((t) => (
           <NavLink key={t.to} to={t.to} className={({ isActive }) => `${s.tab} ${isActive ? s.active : ''}`}>
