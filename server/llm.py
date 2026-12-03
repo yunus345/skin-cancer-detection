@@ -45,11 +45,39 @@ class Completion:
 
 
 class LLMError(Exception):
-    """Sağlayıcıya ulaşılamadı ya da hata döndü. status: sağlayıcının HTTP kodu (429 = kota) ya da None (ağ)."""
+    """Sağlayıcıya ulaşılamadı ya da hata döndü. status: sağlayıcının HTTP kodu (429 = kota) ya da None (ağ).
 
-    def __init__(self, status: int | None):
-        super().__init__(f'llm hatasi: {status}')
-        self.status = status
+    reason: sağlayıcının hata cevabından kısa, loglanabilir özet (ör. 'INVALID_ARGUMENT API_KEY_INVALID: API key not
+    valid...'). Kullanıcı metni içermez: yalnızca hata cevabının status/reason/message alanları, anahtar silinmiş,
+    REASON_MAX karakterle sınırlı (mesaj alanı istek alan adlarını anabilir, soru metnini değil).
+    """
+
+    def __init__(self, status: int | None, reason: str = ''):
+        super().__init__(f'llm hatasi: {status} {reason}'.rstrip())
+        self.status, self.reason = status, reason
+
+
+REASON_MAX = 200
+
+
+def _safe_reason(parts, api_key: str) -> str:
+    text = ' '.join(str(p) for p in parts if p)
+    if api_key:
+        text = text.replace(api_key, '***')
+    return ' '.join(text.split())[:REASON_MAX]
+
+
+def _gemini_reason(e, api_key: str) -> str:
+    """APIError -> 'STATUS ErrorInfo.reason: message'. ErrorInfo.reason ör. API_KEY_INVALID, en net ipucu."""
+    reasons = []
+    try:
+        for d in (e.details or {}).get('error', {}).get('details', []) or []:
+            if isinstance(d, dict) and d.get('reason'):
+                reasons.append(d['reason'])
+    except AttributeError:
+        pass
+    head = ' '.join([e.status or '', *reasons]).strip()
+    return _safe_reason([head + ':' if head else '', e.message], api_key)
 
 
 class Provider(Protocol):
@@ -67,7 +95,7 @@ class GeminiProvider:
         from google import genai
         from google.genai import types
 
-        self.model, self.notice, self._types = model, NOTICES['gemini'], types
+        self.model, self.notice, self._types, self._key = model, NOTICES['gemini'], types, api_key
         options = types.HttpOptions(timeout=TIMEOUT_S * 1000,  # milisaniye
                                     retry_options=types.HttpRetryOptions(attempts=2),
                                     httpx_async_client=http_client)  # testlerde sahte aktarım
@@ -88,9 +116,9 @@ class GeminiProvider:
         try:
             r = await self.client.aio.models.generate_content(model=self.model, contents=contents, config=config)
         except errors.APIError as e:
-            raise LLMError(e.code) from None
-        except Exception:  # ağ, zaman aşımı
-            raise LLMError(None) from None
+            raise LLMError(e.code, _gemini_reason(e, self._key)) from None
+        except Exception as e:  # ağ, zaman aşımı
+            raise LLMError(None, type(e).__name__) from None
         usage = r.usage_metadata
         tokens = (usage.prompt_token_count, usage.candidates_token_count) if usage else (None, None)
         if (r.prompt_feedback and r.prompt_feedback.block_reason) or not r.candidates:
@@ -106,7 +134,7 @@ class ClaudeProvider:
     def __init__(self, api_key: str, model: str, http_client=None):
         import anthropic  # isteğe bağlı bağımlılık: pip install anthropic
 
-        self.model, self.notice = model, NOTICES['claude']
+        self.model, self.notice, self._key = model, NOTICES['claude'], api_key
         extra = {'http_client': http_client} if http_client else {}
         self.client = anthropic.AsyncAnthropic(api_key=api_key, timeout=TIMEOUT_S, max_retries=1, **extra)
 
@@ -119,9 +147,11 @@ class ClaudeProvider:
                 output_config={'effort': 'low'},  # kısa açıklama; Haiku 5.5 varsayılanı medium
             )
         except anthropic.APIStatusError as e:
-            raise LLMError(e.status_code) from None
-        except anthropic.APIConnectionError:
-            raise LLMError(None) from None
+            err = e.body.get('error', {}) if isinstance(e.body, dict) else {}
+            reason = _safe_reason([err.get('type', '') + ':', err.get('message')], self._key)
+            raise LLMError(e.status_code, reason) from None
+        except anthropic.APIConnectionError as e:
+            raise LLMError(None, type(e).__name__) from None
         text = ''.join(b.text for b in r.content if b.type == 'text')
         finish = {'end_turn': 'ok', 'max_tokens': 'max_tokens'}.get(r.stop_reason, 'blocked')  # refusal -> blocked
         return Completion(text, finish, r.usage.input_tokens, r.usage.output_tokens)
@@ -135,7 +165,8 @@ def make_provider(environ=os.environ) -> Provider | None:
     name = environ.get('DERMA_LLM_PROVIDER', 'gemini')
     if name not in PROVIDERS:
         raise ValueError(f'DERMA_LLM_PROVIDER bilinmiyor: {name!r} (gemini | claude)')
-    key = environ.get(KEY_ENV[name], '')
+    # strip: kopyala-yapıştırda gelen boşluk/satır sonu anahtarı geçersiz kılar (HTTP 400 API_KEY_INVALID).
+    key = environ.get(KEY_ENV[name], '').strip()
     if not key:
         log.info('LLM asistani: kapali (%s yok); sablon cevaplar', KEY_ENV[name])
         return None

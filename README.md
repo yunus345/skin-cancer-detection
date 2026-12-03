@@ -355,6 +355,7 @@ Testler:
 
 ```bash
 pytest tests/server               # kurallar, parity (val: JPEG/PNG/RGBA/EXIF), eşzamanlılık, hata kodları, gerçek IP
+python -m server.llm_check       # Gemini teşhisi: anahtar biçimi, açık modeller, seçili model (değer yazdırılmaz)
 pytest -m live tests/server/test_chat_live.py -s   # gerçek LLM ile asistan (anahtar gerekir, ~1 dk)
 cd frontend && npm test           # aynı kural vakaları (tests/server/rule_cases.json) frontend'de
 bash tests/e2e/run.sh             # tarayıcıda uçtan uca: analiz, sayfa yenileme, 429, 503, açılış (Chrome gerekir)

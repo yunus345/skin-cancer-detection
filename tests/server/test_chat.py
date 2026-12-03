@@ -396,6 +396,37 @@ def test_gemini_finish_reasons_and_errors():
     assert e.value.status == 429
 
 
+def test_gemini_error_reason_logged_without_key():
+    """400'ün sebebi (status + ErrorInfo.reason + message) LLMError.reason'a girer; anahtar silinir, boy sınırlı."""
+    import httpx2
+
+    bad_key = {'error': {'code': 400, 'status': 'INVALID_ARGUMENT',
+                         'message': 'API key not valid. Please pass a valid API key. (test-anahtari)' + ' x' * 300,
+                         'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo',
+                                      'reason': 'API_KEY_INVALID', 'domain': 'googleapis.com'}]}}
+    with pytest.raises(LLMError) as e:
+        _run(_gemini(lambda request: httpx2.Response(400, json=bad_key)).complete('s', MSGS))
+    assert e.value.status == 400
+    assert e.value.reason.startswith('INVALID_ARGUMENT API_KEY_INVALID: API key not valid')
+    assert 'test-anahtari' not in e.value.reason and len(e.value.reason) <= 200
+
+
+@needs_config
+def test_llm_error_reason_in_log_question_not(make_client, caplog):
+    secret = 'Hasta Ayşe Yılmaz'
+    with caplog.at_level(logging.INFO, logger='derma'), \
+            make_client(FakeProvider(LLMError(400, 'INVALID_ARGUMENT: model not found'))) as c:
+        _assert_error(c.chat(message=secret), 503, 'asistan_hata')
+    logs = ' '.join(r.getMessage() for r in caplog.records)
+    assert 'sohbet llm hatasi: 400 INVALID_ARGUMENT: model not found' in logs and secret not in logs
+
+
+def test_provider_key_whitespace_stripped():
+    p = make_provider({'GEMINI_API_KEY': '  test-anahtari\n'})
+    assert p is not None and p._key == 'test-anahtari'
+    assert make_provider({'GEMINI_API_KEY': '   '}) is None
+
+
 def test_claude_request_shape_and_parse():
     import anthropic
     import httpx2
