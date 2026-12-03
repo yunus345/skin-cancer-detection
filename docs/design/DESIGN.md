@@ -173,9 +173,26 @@ uyarısı, asistan otomatik özet. **"Oturum zaman aşımı" satırı kaldırıl
 - Chip'ler sabit cevap ya da sabit eylem tetikler: "Tarama modu ne değiştirir?" (sabit metin), "Benzer sınıflar" (ilk 3
   sınıf), "Rapor taslağı" (PDF), "Model nasıl çalışır?", "Hangi görüntüler uygun?", "Grad-CAM'i yorumla" (Grad-CAM'in ne
   olduğunu anlatan sabit metin; görüntüye özel yorum **yok**).
-- **"Soru yazın…" kutusu W6'ya kadar pasif** (gri, "Yakında: serbest soru" ipucu).
+- ~~"Soru yazın…" kutusu W6'ya kadar pasif~~: W6'da açıldı, aşağıda "Asistan v2".
 - Figma'daki örnek sohbette asistan Grad-CAM için "sol üst kenardaki düzensiz koyu pigment" diyor. Bu, görüntüyü yorumlayan
   bir model gerektirir; v1'de yapılmaz, örnek metin yalnızca görsel amaçlıdır.
+
+### Asistan v2: serbest soru (W6, 2026-12-03)
+
+- **Kutu yalnızca Yeni Analiz'de ve sonuç varken açık**, ve yalnızca sunucuda LLM anahtarı varsa (`/model`
+  `assistant.llm`). Anahtar yoksa pasif: "Serbest soru kapalı (sunucuda LLM anahtarı yok)". Hasta Kayıtları'nda pasif.
+- Kutunun altında sunucudan gelen **gizlilik uyarısı** (`assistant.notice`, ör. Gemini ücretsiz sürüm uyarısı), 11 px gri.
+- Cevap beklenirken asistan balonunda italik "Yazıyor…", kutu kilitli. En fazla 500 karakter, Enter ile gönderilir.
+- `fallback: true` cevabın altında 11 px gri not: "Otomatik cevap kontrolden geçmedi; yerine sonuç özeti gösterildi."
+- Asistan yoğun / ulaşılamıyor (503): **uyarı renkli balon** (uyarı zemini) = sunucunun mesajı + "Sonuç özeti: …" (şablon).
+  Çipler çalışmaya devam eder.
+- 429: balonda sunucunun mesajı; kutu `Retry-After` kadar kilitli, yer tutucu geri sayar ("Çok fazla soru: N saniye
+  sonra tekrar sorabilirsiniz"). **Otomatik tekrar deneme yok.**
+- **Gizlilik: sohbet saklanmaz.** Yalnızca sayfa açıkken bellekte (React state) durur; yeni analizde ve sayfa
+  değişiminde silinir. Hasta kaydına, JSON dışa aktarmaya ve PDF rapora **hiç girmez** (soru metni hasta bilgisi
+  içerebilir). Ayarlar > Gizlilik'te "Asistan sohbeti" satırı bunu söyler.
+- Geçmiş olarak yalnızca sunucunun imzaladığı LLM cevapları ve soruları gönderilir (son 3 çift); çip cevapları ve hata
+  mesajları gönderilmez. Görüntü ve Grad-CAM hiç gönderilmez.
 
 ## Figma'da olmayan durumlar (aynı tasarım diliyle)
 

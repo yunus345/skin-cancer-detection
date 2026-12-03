@@ -2,11 +2,13 @@
 // Kararlar ve risk, backend'in uygulayacağı kurallarla (rules.ts) burada da hesaplanır; böylece ekranda
 // görünen her sayı tutarlı olur. Mock'taki olasılıklar uydurmadır ve yalnızca arayüz geliştirmek içindir.
 
+import { percent } from './format';
 import { analyzeProbs } from './rules';
 import { MODEL_INFO } from './modelInfo';
 import {
   ApiError,
   type ApiClient,
+  type ChatResponse,
   type ClassCode,
   type GradcamItem,
   type Mode,
@@ -29,6 +31,11 @@ let next = 0;
 /** Adres çubuğunda ?senaryo=1..4 belirli bir senaryoyu, ?senaryo=503 / 413 / 415 bir hatayı zorlar. */
 function forcedScenario(): string | null {
   return new URLSearchParams(window.location.search).get('senaryo');
+}
+
+/** ?asistan=kapali | mesgul | hata | yedek | 429: asistanın durumlarını backend'siz denemek için. */
+function forcedAssistant(): string | null {
+  return new URLSearchParams(window.location.search).get('asistan');
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -71,6 +78,7 @@ export const mockClient: ApiClient = {
 
   async model() {
     await wait(150);
+    if (forcedAssistant() === 'kapali') return { ...MODEL_INFO, assistant: { llm: false, provider: null, model: null, notice: null } };
     return MODEL_INFO;
   },
 
@@ -83,5 +91,23 @@ export const mockClient: ApiClient = {
     if (forced === '415') throw new ApiError('dosya_turu', 'Bu dosya yüklenemedi: yalnızca JPG veya PNG.', 415);
     const index = forced && /^[1-4]$/.test(forced) ? Number(forced) - 1 : next++ % SCENARIOS.length;
     return buildResponse(SCENARIOS[index]);
+  },
+
+  // Mock asistan: LLM yok, soru hiçbir yere gitmez. Cevap olasılıklardan kurulan sabit metin.
+  async chat(req): Promise<ChatResponse> {
+    await wait(800);
+    const forced = forcedAssistant();
+    if (forced === 'kapali') throw new ApiError('asistan_kapali', 'Serbest soru kapalı (sunucuda LLM anahtarı yok). Öneri butonları çalışmaya devam eder.', 503);
+    if (forced === 'mesgul') throw new ApiError('asistan_mesgul', 'Asistan şu an yoğun. Birkaç dakika sonra tekrar deneyin; öneri butonları çalışmaya devam eder.', 503);
+    if (forced === 'hata') throw new ApiError('asistan_hata', 'Asistana şu an ulaşılamıyor. Öneri butonları çalışmaya devam eder.', 503);
+    if (forced === '429') throw new ApiError('istek_siniri', 'Çok fazla istek: dakikada en fazla 20 soru. 15 saniye sonra tekrar deneyin.', 429, 15);
+    const derived = analyzeProbs(req.result.probabilities, MODEL_INFO);
+    const top = derived.most_likely;
+    const name = MODEL_INFO.classes.find((c) => c.code === top.code)?.name ?? top.code;
+    const answer =
+      forced === 'yedek'
+        ? `Bu soruya güvenilir bir otomatik cevap üretemedim. Sonuç özeti: ${derived.modes[req.mode].summary} Tanı ve tedavi kararı hekime aittir.`
+        : `(Mock asistan) Model en olası sınıf olarak ${name} (${percent(top.probability)}) verdi; melanom olasılığı ${percent(req.result.probabilities.mel)}. Bu bir olasılıktır, teşhis değildir. Tanı ve tedavi kararı hekime aittir.`;
+    return { answer, sources: [], action: null, signature: `mock-imza-${req.history.length}`, fallback: forced === 'yedek' };
   },
 };

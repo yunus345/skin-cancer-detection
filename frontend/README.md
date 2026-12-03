@@ -14,6 +14,7 @@ npm run lint
 
 - `VITE_API_URL` tanımlı değilse uygulama **mock** istemciyle çalışır (`src/api/mock.ts`, cevaplar api.md ile aynı biçimde).
   Adres çubuğunda `?senaryo=1..4` belirli bir senaryoyu, `?senaryo=503|413|415` bir hatayı zorlar.
+  Asistan (serbest soru): `?asistan=kapali|mesgul|hata|yedek|429` (mock'ta soru hiçbir yere gönderilmez).
 - Gerçek backend: `npm run build` (`.env.production`) ve `npm run dev:api` (`.env.api`) `VITE_API_URL=/api` kullanır.
   Derleme repo kökünde `python -m server` ile aynı adresten sunulur; `dev:api`'de Vite `/api` isteklerini
   `127.0.0.1:8000`'e yönlendirir. Bu dosyalarda gizli bilgi yok (yalnızca yol); gizli bilgi frontend'e girmez.

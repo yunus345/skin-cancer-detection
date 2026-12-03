@@ -5,6 +5,7 @@ import type { ClassCode, Mode, ModelResponse, PredictResponse, Risk } from '../.
 import { className, percent, RISK_LABEL, TYPE_LABEL } from '../../api/format';
 import { ABCDE_ITEMS, DISCLAIMER, RISK_RULE, screenNote } from '../../api/texts';
 import { CHIP_LABEL, type ChipId } from '../../assistant';
+import { MAX_QUESTION, type Message } from '../../chat';
 import { Icon } from '../../components/Icon';
 import { LesionImage } from '../../components/LesionImage';
 import { Button, Chip, IconButton, ModelBadge, Panel, RiskDot, Segmented, Tag } from '../../components/ui';
@@ -402,16 +403,110 @@ export function ClassTable({ result, info }: { result: PredictResponse | null; i
   );
 }
 
-/* ---------------- Asistan (v1: şablon + sabit cevaplar, LLM yok) ---------------- */
+/* ---------------- Asistan: öneri butonları (şablon) + serbest soru (W6, sunucudaki LLM) ---------------- */
 
-export type Message = { role: 'bot' | 'user'; text: string };
+export type { Message };
 
-export function AssistantPanel({ messages, chips, hasResult, onChip, subtitle = 'Sonuç yorumlama asistanı' }: {
+/** Serbest soru kutusu. Verilmezse (ör. Hasta Kayıtları) kutu pasif kalır. */
+export type AskProps = {
+  /** /model assistant.llm ve bir sonuç var: kutu açık. */
+  enabled: boolean;
+  /** Kutu kapalıyken neden kapalı olduğunu söyleyen yer tutucu. */
+  disabledText: string;
+  /** Sunucudan gelen gizlilik uyarısı (assistant.notice); kutunun altında. */
+  notice: string | null;
+  /** Cevap bekleniyor: kutu kilitli, "yazıyor…" balonu. */
+  busy: boolean;
+  /** 429: since'den until'e (ms) kadar kilitli. Otomatik tekrar YOK; süre dolunca kutu yeniden açılır. */
+  lock?: AskLock;
+  onSend: (text: string) => void;
+};
+
+export type AskLock = { since: number; until: number };
+
+/**
+ * Kilidin dolmasına kalan saniye; 0 = kilit yok. Saniyede bir güncellenir.
+ * Saat, kilit değişince kilidin konduğu andan (since) başlar: kutu sayfayla birlikte baştan beri açık olduğu için
+ * açılıştaki "şimdi"yi kullansaydık süre olduğundan uzun görünürdü (15 s'lik Retry-After "18 saniye" yazıyordu).
+ */
+function useSecondsLeft(lock?: AskLock): number {
+  const [clock, setClock] = useState({ lock, now: lock?.since ?? 0 });
+  if (clock.lock !== lock) setClock({ lock, now: lock?.since ?? 0 }); // kilit değişti: saati sıfırla (render'da, React kalıbı)
+  useEffect(() => {
+    if (!lock) return;
+    const t = setInterval(() => setClock((c) => ({ ...c, now: Date.now() })), 1000);
+    return () => clearInterval(t);
+  }, [lock]);
+  const now = clock.lock === lock ? clock.now : (lock?.since ?? 0);
+  return lock ? Math.max(0, Math.ceil((lock.until - now) / 1000)) : 0;
+}
+
+function AskBox({ ask }: { ask?: AskProps }) {
+  const [text, setText] = useState('');
+  const secondsLeft = useSecondsLeft(ask?.lock);
+  if (!ask) {
+    return (
+      <div className={s.ask} title="Serbest soru yalnızca Yeni Analiz ekranında">
+        <span className={s.askPlus}>
+          <Icon name="plus" size={16} />
+        </span>
+        <input disabled placeholder="Serbest soru Yeni Analiz ekranında" aria-label="Soru yazın (bu ekranda kapalı)" />
+        <span className={s.askSend}>
+          <Icon name="send-pasif" size={17} />
+        </span>
+      </div>
+    );
+  }
+  const open = ask.enabled && !ask.busy && secondsLeft === 0;
+  const canSend = open && text.trim().length > 0;
+  const placeholder = !ask.enabled
+    ? ask.disabledText
+    : secondsLeft > 0
+      ? `Çok fazla soru: ${secondsLeft} saniye sonra tekrar sorabilirsiniz`
+      : ask.busy
+        ? 'Cevap bekleniyor…'
+        : 'Sonuç hakkında soru yazın…';
+  const send = () => {
+    if (!canSend) return;
+    ask.onSend(text);
+    setText('');
+  };
+  return (
+    <>
+      <form
+        className={s.ask}
+        onSubmit={(e) => {
+          e.preventDefault();
+          send();
+        }}
+      >
+        <span className={s.askPlus}>
+          <Icon name="plus" size={16} />
+        </span>
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          disabled={!open}
+          maxLength={MAX_QUESTION}
+          placeholder={placeholder}
+          aria-label="Soru yazın"
+        />
+        <button type="submit" className={canSend ? s.askSendOn : s.askSend} disabled={!canSend} aria-label="Gönder">
+          <Icon name={canSend ? 'send' : 'send-pasif'} size={17} />
+        </button>
+      </form>
+      {ask.enabled && ask.notice && <p className={s.askNotice}>{ask.notice}</p>}
+    </>
+  );
+}
+
+export function AssistantPanel({ messages, chips, hasResult, onChip, ask, subtitle = 'Sonuç yorumlama asistanı' }: {
   subtitle?: string;
   messages: Message[];
   chips: ChipId[];
   hasResult: boolean;
   onChip: (id: ChipId) => void;
+  ask?: AskProps;
 }) {
   return (
     <Panel className={s.assistant}>
@@ -425,7 +520,7 @@ export function AssistantPanel({ messages, chips, hasResult, onChip, subtitle = 
         </span>
       </div>
       <div className={s.messages} aria-live="polite">
-        {messages.length === 0 ? (
+        {messages.length === 0 && !ask?.busy ? (
           <div className={s.emptyChat}>
             <span className={s.emptyChatIcon}>
               <Icon name="spark" size={20} />
@@ -436,20 +531,33 @@ export function AssistantPanel({ messages, chips, hasResult, onChip, subtitle = 
             </p>
           </div>
         ) : (
-          messages.map((m, i) =>
-            m.role === 'bot' ? (
-              <div key={i} className={s.msgBot}>
+          <>
+            {messages.map((m, i) =>
+              m.role === 'bot' ? (
+                <div key={i} className={s.msgBot}>
+                  <span className={s.msgBotIcon}>
+                    <Icon name="spark-kucuk-beyaz" size={13} />
+                  </span>
+                  <div className={s.bubbleWrap}>
+                    <p className={m.kind === 'hata' ? `${s.bubble} ${s.bubbleError}` : s.bubble}>{m.text}</p>
+                    {m.fallback && <p className={s.bubbleNote}>Otomatik cevap kontrolden geçmedi; yerine sonuç özeti gösterildi.</p>}
+                  </div>
+                </div>
+              ) : (
+                <p key={i} className={s.msgUser}>
+                  {m.text}
+                </p>
+              ),
+            )}
+            {ask?.busy && (
+              <div className={s.msgBot}>
                 <span className={s.msgBotIcon}>
                   <Icon name="spark-kucuk-beyaz" size={13} />
                 </span>
-                <p className={s.bubble}>{m.text}</p>
+                <p className={`${s.bubble} ${s.bubbleTyping}`}>Yazıyor…</p>
               </div>
-            ) : (
-              <p key={i} className={s.msgUser}>
-                {m.text}
-              </p>
-            ),
-          )
+            )}
+          </>
         )}
       </div>
       <div className={s.chips}>
@@ -459,16 +567,7 @@ export function AssistantPanel({ messages, chips, hasResult, onChip, subtitle = 
           </Chip>
         ))}
       </div>
-      {/* Serbest soru W6'ya (LLM + RAG) kadar pasif. */}
-      <div className={s.ask} title="Serbest soru W6'da açılacak">
-        <span className={s.askPlus}>
-          <Icon name="plus" size={16} />
-        </span>
-        <input disabled placeholder="Yakında: serbest soru" aria-label="Soru yazın (henüz kapalı)" />
-        <span className={s.askSend}>
-          <Icon name="send-pasif" size={17} />
-        </span>
-      </div>
+      <AskBox ask={ask} />
     </Panel>
   );
 }

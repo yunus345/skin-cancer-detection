@@ -689,3 +689,46 @@
     justify-content: center;
   }
 }
+
+/* Serbest soru (W6) */
+.bubbleWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bubbleError {
+  background: var(--uyari-zemin);
+  color: var(--uyari-metin);
+}
+.bubbleTyping {
+  color: var(--metin-3);
+  font-style: italic;
+}
+.bubbleNote {
+  max-width: 300px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--metin-3);
+}
+.ask button {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.ask button:disabled {
+  cursor: default;
+}
+.askSendOn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: var(--menu);
+}
+.askNotice {
+  margin-top: -4px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--metin-3);
+}

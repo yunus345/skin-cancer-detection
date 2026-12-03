@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Mode } from '../api';
 import { checkUpload } from '../api/upload';
 import { chipAnswer, CHIP_LABEL, CHIPS_EMPTY, CHIPS_RESULT, reportMessage, type ChipId } from '../assistant';
+import { chatErrorText, chatRequest, type Message } from '../chat';
 import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
 import { ModelWaiting, Panel } from '../components/ui';
@@ -18,7 +19,7 @@ import { useReport } from '../report/generate';
 import { useSettings } from '../settings';
 import s from './analiz/Analiz.module.css';
 import { EMPTY_ABCDE, useFilePickers, type Abcde, type Status } from './analiz/helpers';
-import { AnalysisHeader, AssistantPanel, Checklist, ClassTable, Disclaimer, ImageArea, MetricCards, type Message } from './analiz/parts';
+import { AnalysisHeader, AssistantPanel, Checklist, ClassTable, Disclaimer, ImageArea, MetricCards, type AskLock } from './analiz/parts';
 
 export default function YeniAnaliz() {
   const settings = useSettings();
@@ -30,7 +31,12 @@ export default function YeniAnaliz() {
   const [fileError, setFileError] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>(settings.default_mode);
   const [gradcamOn, setGradcamOn] = useState(settings.gradcam_on_start);
-  const [chat, setChat] = useState<Message[]>([]); // chip soruları ve cevapları (özet ayrı, moda göre değişir)
+  // Sohbet (çipler + serbest soru). Yalnızca bu sayfa açıkken bellekte: yeni analizde ve sayfadan çıkınca silinir,
+  // kayda / JSON'a / PDF'e girmez (soru metni hasta bilgisi içerebilir). Özet ayrı tutulur (moda göre değişir).
+  const [chat, setChat] = useState<Message[]>([]);
+  const [asking, setAsking] = useState(false);
+  const [askLock, setAskLock] = useState<AskLock | undefined>();
+  const chatEpoch = useRef(0); // eski analize ait bir cevap yeni analizin sohbetine yazılmasın
   const [abcde, setAbcde] = useState<Abcde>(EMPTY_ABCDE);
   const requestId = useRef(0); // eski bir isteğin cevabı yeni analizin üstüne yazılmasın
   const [name, setName] = useState('');
@@ -89,7 +95,9 @@ export default function YeniAnaliz() {
 
   // Yeni bir analize geçerken önceki analize ait her şey (sohbet, ABCDE, kayıt durumu) sıfırlanır.
   function clearAnalysis() {
+    chatEpoch.current++;
     setChat([]);
+    setAsking(false);
     setAbcde(EMPTY_ABCDE);
     setName('');
     setSaved(null);
@@ -178,12 +186,44 @@ export default function YeniAnaliz() {
 
   // "Rapor taslağı": kayıt varsa PDF'i üretir (isimli; isimsiz seçeneği Hasta Kayıtları'nda). Kayıt yoksa nasıl yapılacağını söyler.
   const onChip = async (id: ChipId) => {
-    setChat((c) => [...c, { role: 'user', text: CHIP_LABEL[id] }]);
+    setChat((c) => [...c, { role: 'user', text: CHIP_LABEL[id], kind: 'chip' }]);
     const text =
       id === 'rapor' && saved
         ? reportMessage(await report.make({ ...saved, abcde }, info, { anonymize: false, opacity: settings.gradcam_opacity }), false)
         : chipAnswer(id, info, result);
-    setChat((c) => [...c, { role: 'bot', text }]);
+    setChat((c) => [...c, { role: 'bot', text, kind: 'chip' }]);
+  };
+
+  // Serbest soru: POST /chat. Otomatik tekrar deneme YOK; 429'da kutu Retry-After kadar kilitlenir.
+  const onAsk = async (text: string) => {
+    if (!result || asking) return;
+    const epoch = chatEpoch.current;
+    const req = chatRequest(result, mode, text, chat); // geçmiş: bu sorudan ÖNCEKİ imzalı çiftler
+    setChat((c) => [...c, { role: 'user', text: req.message, kind: 'llm' }]);
+    setAsking(true);
+    try {
+      const r = await api.chat(req);
+      if (epoch !== chatEpoch.current) return;
+      setChat((c) => [...c, { role: 'bot', text: r.answer, kind: 'llm', signature: r.signature, fallback: r.fallback }]);
+    } catch (e) {
+      if (epoch !== chatEpoch.current) return;
+      if (e instanceof ApiError && e.retryAfter) {
+        const since = Date.now();
+        setAskLock({ since, until: since + e.retryAfter * 1000 });
+      }
+      setChat((c) => [...c, { role: 'bot', text: chatErrorText(e, result.modes[mode].summary), kind: 'hata' }]);
+    } finally {
+      if (epoch === chatEpoch.current) setAsking(false);
+    }
+  };
+  const llmOn = !!info.assistant?.llm;
+  const ask = {
+    enabled: llmOn && !!result,
+    disabledText: !llmOn ? 'Serbest soru kapalı (sunucuda LLM anahtarı yok)' : 'Önce bir fotoğraf analiz edin',
+    notice: info.assistant?.notice ?? null,
+    busy: asking,
+    lock: askLock,
+    onSend: onAsk,
   };
 
   // Sol sütun listeleri tarayıcıdaki kayıtlardan.
@@ -252,7 +292,7 @@ export default function YeniAnaliz() {
         }
         right={
           <>
-            <AssistantPanel messages={messages} chips={result ? CHIPS_RESULT : CHIPS_EMPTY} hasResult={!!result} onChip={onChip} />
+            <AssistantPanel messages={messages} chips={result ? CHIPS_RESULT : CHIPS_EMPTY} hasResult={!!result} onChip={onChip} ask={ask} />
             <ClassTable result={result} info={info} />
           </>
         }

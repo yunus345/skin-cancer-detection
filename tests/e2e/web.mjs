@@ -4,7 +4,8 @@
 //   node tests/e2e/web.mjs <senaryo> <adres> <ekran-görüntüsü-klasörü>
 //
 // Senaryolar ve beklenen sunucu:
-//   analiz  normal sunucu                    görüntü yükle; ekrandaki sınıf ve yüzde = /api/predict cevabı
+//   analiz  normal sunucu                    görüntü yükle; ekrandaki sınıf ve yüzde = /api/predict cevabı;
+//                                            LLM anahtarı yok: serbest soru kutusu pasif
 //   spa     normal sunucu                    /kayitlar doğrudan + yenileme; /api/yok JSON 404; dist dışına çıkılamaz
 //   429     DERMA_RATE_LIMIT=2               3. analizde sunucunun mesajı + "Tekrar dene (N sn)" kilitli ve geri sayıyor
 //   503     DERMA_MODEL_DIR=/yok             bekleme ekranı + sunucunun 503 mesajı
@@ -137,6 +138,10 @@ const scenarios = {
       .catch(() => false);
     const svgMap = await page.eval(`!!document.querySelector('image[href^="data:image/png"]')`);
     check(heatmap || svgMap, 'gerçek Grad-CAM haritası yüklendi');
+    // Anahtarsız sunucu (run.sh anahtarları geçirmez): /model assistant.llm false, serbest soru kutusu pasif.
+    check(model.assistant && model.assistant.llm === false, '/api/model assistant.llm: false (anahtar yok)');
+    const ask = await page.eval(`(() => { const i = document.querySelector('input[aria-label="Soru yazın"]'); return i && [i.disabled, i.placeholder]; })()`);
+    check(ask && ask[0] && ask[1].startsWith('Serbest soru kapalı'), `soru kutusu pasif: "${ask && ask[1]}"`);
     await page.shot('analiz');
   },
 

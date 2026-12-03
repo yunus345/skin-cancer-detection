@@ -305,6 +305,11 @@ ister (Gemini API Additional Terms, 2026-12-02'de okundu). Bu yüzden metin kutu
 uyarısı gösterilir. **Gerçek klinik kullanımda ücretli katman (içerik ürün geliştirmede kullanılmaz) ya da yerel bir
 model gerekir;** bu uygulama araştırma prototipidir.
 
+**Sohbet saklanmaz (istemci).** Sohbet yalnızca sayfa açıkken tarayıcı belleğinde durur; yeni analizde ve sayfa
+değişiminde silinir. Hasta kaydına (IndexedDB), JSON dışa aktarmaya ve PDF rapora **girmez**. Sunucu da saklamaz
+(durumsuz; geçmişi istemci her istekte imzalı olarak geri gönderir) ve loglamaz (yalnızca kimlik, model, koruma sonucu,
+token, süre).
+
 ---
 
 ## İstemci tarafı kayıt şeması (IndexedDB, sunucuya gitmez)

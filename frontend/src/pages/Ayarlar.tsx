@@ -193,7 +193,14 @@ export default function Ayarlar() {
         <Row title="Dil">
           <span className={s.rowValue}>Türkçe</span>
         </Row>
-        <Row title="Serbest soru" sub="Sonraki sürümde (W6: kaynaklı cevaplar, LLM'e görüntü gönderilmez). Şu an öneri çipleri sabit cevap verir." />
+        <Row
+          title="Serbest soru"
+          sub={
+            info.assistant?.llm
+              ? `Açık: ${info.assistant.provider} (${info.assistant.model}). Soru ve sayısal sonuç gönderilir; görüntü ve hasta adı gönderilmez. Cevaptaki sayılar ve hükümler sunucuda kontrol edilir.`
+              : 'Kapalı: sunucuda LLM anahtarı yok. Öneri çipleri sabit cevap verir.'
+          }
+        />
       </>
     ),
     gizlilik: (
@@ -205,6 +212,7 @@ export default function Ayarlar() {
         </Row>
         <Row title="Görüntüler" sub="Kaydedilmeden önce küçültülür ve yeniden kodlanır: EXIF (konum, cihaz, tarih) silinir." />
         <Row title="Ayarlar" sub="Bu tarayıcıda (localStorage) saklanır." />
+        <Row title="Asistan sohbeti" sub="Saklanmaz: yalnızca sayfa açıkken bellekte durur, yeni analizde ve sayfa değişiminde silinir. Kayda, JSON dışa aktarmaya ve PDF'e girmez." />
         <Row title="Gerçek hasta verisi" sub="Demo: gerçek hasta görüntüsü ve adı girmeyin." />
       </>
     ),
