@@ -272,7 +272,7 @@ Serbest soru için sunucuyu bir LLM anahtarıyla başlatın (anahtar yalnızca s
 
 ```bash
 export GEMINI_API_KEY=...          # Google AI Studio'dan ücretsiz anahtar; Windows PowerShell: $env:GEMINI_API_KEY="..."
-python -m server                   # log: "LLM asistani: gemini (gemini-3.8-flash)"
+python -m server                   # log: "LLM asistani: gemini (gemini-3.6-flash)"
 # Docker: docker run --rm -e GEMINI_API_KEY -p 127.0.0.1:8000:8000 derma-analiz
 ```
 

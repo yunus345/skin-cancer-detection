@@ -102,7 +102,7 @@ def test_make_provider_unknown_raises():
 
 def test_make_provider_with_key_builds_client_without_network():
     g = make_provider({'GEMINI_API_KEY': 'test-anahtari'})
-    assert (g.name, g.model) == ('gemini', 'gemini-3.8-flash') and 'Gemini' in g.notice
+    assert (g.name, g.model) == ('gemini', 'gemini-3.6-flash') and 'Gemini' in g.notice
     c = make_provider({'DERMA_LLM_PROVIDER': 'claude', 'ANTHROPIC_API_KEY': 'test', 'DERMA_LLM_MODEL': 'claude-x'})
     assert (c.name, c.model) == ('claude', 'claude-x')
 
@@ -346,7 +346,7 @@ def _gemini(handler):
 
     from server.llm import GeminiProvider
 
-    return GeminiProvider('test-anahtari', 'gemini-3.8-flash',
+    return GeminiProvider('test-anahtari', 'gemini-3.6-flash',
                           http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(handler)))
 
 
@@ -372,7 +372,7 @@ def test_gemini_request_shape_and_parse():
     out = _run(_gemini(handler).complete('SİSTEM', MSGS))
     assert out == Completion('Model %81 verdi.', 'ok', 300, 40)
     body = seen['body']
-    assert 'gemini-3.8-flash:generateContent' in seen['url'] and seen['key'] == 'test-anahtari'
+    assert 'gemini-3.6-flash:generateContent' in seen['url'] and seen['key'] == 'test-anahtari'
     assert body['systemInstruction']['parts'][0]['text'] == 'SİSTEM'
     assert [c['role'] for c in body['contents']] == ['user', 'model', 'user']
     assert body['generationConfig']['maxOutputTokens'] == 1024

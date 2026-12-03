@@ -30,7 +30,9 @@ NOTICES = {
     'claude': 'Sorunuz Anthropic\'e (Claude) gönderilir. Hasta adı ya da kişisel bilgi yazmayın.',
 }
 DEFAULT_MODELS = {
-    'gemini': 'gemini-3.8-flash',   # ücretsiz katmanda, kararlı (stable), kapatma tarihi yok (2026-12-02)
+    # 2026-12-03 canlı deneme: 3.8-flash ücretsiz katmanda üst üste 503 (yoğun); 3.6-flash cevap verdi, thinking_level
+    # LOW kabul edildi. Model listesi ve deneme: python -m server.llm_check. Değiştirmek için DERMA_LLM_MODEL.
+    'gemini': 'gemini-3.6-flash',
     'claude': 'claude-haiku-5-5',
 }
 KEY_ENV = {'gemini': 'GEMINI_API_KEY', 'claude': 'ANTHROPIC_API_KEY'}

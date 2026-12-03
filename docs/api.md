@@ -114,7 +114,7 @@ Ayarlar > Model hakkında kartı ve sınıf tablosu için. Sayılar `baselines/f
                        "mel_recall_normal": 0.737, "mel_recall_screening": 0.813,
                        "mel_precision_screening": 0.531 }
   },
-  "assistant": { "llm": true, "provider": "gemini", "model": "gemini-3.8-flash",
+  "assistant": { "llm": true, "provider": "gemini", "model": "gemini-3.6-flash",
                  "notice": "Sorunuz Google Gemini'ye gönderilir; ücretsiz sürümde Google tarafından incelenebilir. Hasta adı ya da kişisel bilgi yazmayın." }
 }
 ```
@@ -288,7 +288,7 @@ kuralları açıklar. Çipler (öneri butonları) LLM'siz şablon cevaplarla ça
 | 503 | `asistan_mesgul` | sağlayıcı kotası doldu ya da model geçici olarak yoğun (sağlayıcıdan 429 ya da 503) |
 | 503 | `asistan_hata` | sağlayıcıya ulaşılamadı ya da hata döndü |
 
-**Sağlayıcı** (`DERMA_LLM_PROVIDER`): `gemini` (varsayılan, `GEMINI_API_KEY`, model `gemini-3.8-flash`, ücretsiz katman)
+**Sağlayıcı** (`DERMA_LLM_PROVIDER`): `gemini` (varsayılan, `GEMINI_API_KEY`, model `gemini-3.6-flash`, ücretsiz katman)
 ya da `claude` (`ANTHROPIC_API_KEY`, model `claude-haiku-5-5`, `pip install anthropic`). Model `DERMA_LLM_MODEL` ile
 değiştirilebilir. Seçili sağlayıcının anahtarı yoksa `assistant.llm: false`.
 
