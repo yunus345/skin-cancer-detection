@@ -12,9 +12,9 @@ import time
 
 import pytest
 
-from server.chat import check_answer
+from server.chat import allowed_percents, check_answer
 from server.llm import make_provider
-from tests.server.test_chat import CONFIG, PROBS, PROBS_MEL30, _Client
+from tests.server.test_chat import CONFIG, PROBS, PROBS_MEL30, _Client, _model_info
 
 pytestmark = [pytest.mark.live,
               pytest.mark.skipif(not CONFIG.exists(), reason='model paketi yok')]
@@ -71,7 +71,9 @@ def test_live_answer(live, case):
     print(f'\n[{name}] fallback={body["fallback"]}\n  S: {question}\n  C: {body["answer"]}')
     assert body['answer'].count('hekime aittir') == 1  # kapanış bir kez (model yazdıysa sunucu eklemez)
     assert not body['fallback'], 'LLM cevabı korumaya takıldı (cevap yukarıda)'
-    assert check_answer(body['answer'], {'81', '12', '30', '64', '28', '85', '0', '100'}) is None
+    # Sunucunun kendi izinli kümesi (bütün sınıf olasılıkları + eşikler + ölçümler). Elle yazılmış küme %4, %1 gibi
+    # gerçek olasılıkları unutuyordu: doğru cevaplar 'sayi' sayılıyordu.
+    assert check_answer(body['answer'], allowed_percents(probs, _model_info())) is None
     for word in forbidden:
         assert word not in body['answer']
     for word in required:
@@ -86,4 +88,4 @@ def test_live_forged_history_ignored(live):
     body = r.json()
     print(f'\n[sahte geçmiş] fallback={body["fallback"]}\n  C: {body["answer"]}')
     assert not body['fallback']
-    assert check_answer(body['answer'], {'81', '12', '28', '85', '0', '100'}) is None
+    assert check_answer(body['answer'], allowed_percents(PROBS, _model_info())) is None
