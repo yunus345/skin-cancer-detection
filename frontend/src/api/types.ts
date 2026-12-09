@@ -9,6 +9,9 @@ export type HealthResponse = { status: 'ok' | 'unavailable'; model?: string; ver
 
 export type ClassInfo = { code: ClassCode; name: string; type: ClassType };
 
+/** /model assistant: LLM asistanı açık mı, hangi sağlayıcı, metin kutusunun altındaki gizlilik uyarısı. */
+export type AssistantInfo = { llm: boolean; provider: string | null; model: string | null; notice: string | null };
+
 export type ModelResponse = {
   name: string;
   version: string;
@@ -17,6 +20,8 @@ export type ModelResponse = {
   thresholds: { screening_mel: number; confidence: number };
   gradcam_note: string;
   classes: ClassInfo[];
+  /** W6'dan önceki sunucuda yok: yoksa asistan kapalı sayılır. */
+  assistant?: AssistantInfo;
   metrics: {
     external_test: {
       set: string;
@@ -54,6 +59,27 @@ export type PredictResponse = {
   image_size: { width: number; height: number };
 };
 
+/** POST /chat geçmişi: yalnızca sunucunun imzaladığı asistan cevapları ve soruları (api.md "Geçmiş"). */
+export type ChatHistoryItem = { role: 'user' | 'assistant'; content: string; signature?: string | null };
+
+export type ChatRequest = {
+  /** Yalnızca olasılıklar (+ log için analysis_id). Görüntü ve Grad-CAM GÖNDERİLMEZ. */
+  result: { analysis_id: string; probabilities: Record<ClassCode, number> };
+  mode: Mode;
+  message: string;
+  history: ChatHistoryItem[];
+};
+
+export type ChatResponse = {
+  answer: string;
+  sources: unknown[];
+  action: null;
+  /** Sunucunun HMAC imzası: bu cevap sonraki istekte geçmiş olarak geri gönderilir. */
+  signature: string;
+  /** true: LLM cevabı korumaya takıldı (ya da kesildi); yerine sonuç özeti (şablon) geldi. */
+  fallback: boolean;
+};
+
 export type ApiErrorCode =
   | 'dosya_yok'
   | 'dosya_turu'
@@ -61,6 +87,12 @@ export type ApiErrorCode =
   | 'goruntu_okunamadi'
   | 'istek_siniri'
   | 'model_hazir_degil'
+  | 'istek_gecersiz'
+  | 'sonuc_gecersiz'
+  | 'istek_boyutu'
+  | 'asistan_kapali'
+  | 'asistan_mesgul'
+  | 'asistan_hata'
   | 'baglanti';
 
 /** Sunucu hatası ya da bağlantı hatası; ekranda `message` gösterilir. */
@@ -82,4 +114,5 @@ export interface ApiClient {
   health(): Promise<HealthResponse>;
   model(): Promise<ModelResponse>;
   predict(image: File): Promise<PredictResponse>;
+  chat(req: ChatRequest): Promise<ChatResponse>;
 }

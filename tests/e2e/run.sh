@@ -19,7 +19,8 @@ wait_health() {
 # $1 senaryo, $2 port, $3 beklenen health, sonrası: sunucu ortam değişkenleri
 run() {
   local scenario=$1 port=$2 expect=$3; shift 3
-  env "$@" $PY -m server --port "$port" > "$OUT/server_$scenario.log" 2>&1 &
+  # LLM anahtarları sunucuya geçmez: e2e kotadan yemesin, sonuç kabuktaki anahtara göre değişmesin (asistan kapalı).
+  env -u GEMINI_API_KEY -u ANTHROPIC_API_KEY "$@" $PY -m server --port "$port" > "$OUT/server_$scenario.log" 2>&1 &
   local pid=$!
   if wait_health "$port" "$expect"; then
     node tests/e2e/web.mjs "$scenario" "http://127.0.0.1:$port" "$OUT" || FAILED=1

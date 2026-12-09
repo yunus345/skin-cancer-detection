@@ -3,8 +3,9 @@
 import { useEffect, useState, type DragEvent, type ReactNode } from 'react';
 import type { ClassCode, Mode, ModelResponse, PredictResponse, Risk } from '../../api';
 import { className, percent, RISK_LABEL, TYPE_LABEL } from '../../api/format';
-import { ABCDE_ITEMS, DISCLAIMER, RISK_RULE, screenNote } from '../../api/texts';
+import { ABCDE_ITEMS, DISCLAIMER } from '../../api/texts';
 import { CHIP_LABEL, type ChipId } from '../../assistant';
+import { MAX_QUESTION, type Message } from '../../chat';
 import { Icon } from '../../components/Icon';
 import { LesionImage } from '../../components/LesionImage';
 import { Button, Chip, IconButton, ModelBadge, Panel, RiskDot, Segmented, Tag } from '../../components/ui';
@@ -13,13 +14,14 @@ import { formatDate, type Abcde, type Status } from './helpers';
 
 const TYPE_RISK: Record<string, Risk> = { iyi: 'dusuk', oncul: 'orta', kotu: 'yuksek' };
 
-/* ---------------- Başlık kartı ---------------- */
+/* ---------------- Hasta kartı (Yeni Analiz ızgarası, sol üst) ---------------- */
 
-export function AnalysisHeader({ status, photoUrl, onOpenFile, onOpenCamera, onNew, save }: {
+/**
+ * Kaydetmenin TEK yeri (2026-12-03): hasta adı + tarih + Kaydet. Fotoğraf yükleme/kamera burada yok (ortadaki yükleme
+ * alanında); küçük resim yok (fotoğraf hemen yanında). Ad analizden önce de yazılabilir, Kaydet sonuç gelince açılır.
+ */
+export function PatientCard({ status, onNew, save }: {
   status: Status;
-  photoUrl: string | null;
-  onOpenFile: () => void;
-  onOpenCamera: () => void;
   onNew: () => void;
   save: {
     name: string;
@@ -41,18 +43,28 @@ export function AnalysisHeader({ status, photoUrl, onOpenFile, onOpenCamera, onN
       hata: <Tag tone="uyari">Analiz yapılamadı</Tag>,
     }[status.kind]
   );
-  const canSave = !!save.name.trim() && !save.saving && !save.savedNo;
+  const canSave = !!result && !!save.name.trim() && !save.saving && !save.savedNo;
 
   return (
-    <section className={s.header}>
-      <span className={s.headerThumb}>
-        {photoUrl ? <img className={s.thumbPhoto} src={photoUrl} alt="" /> : <Icon name="scan" size={24} />}
-      </span>
-      <div className={s.headerText}>
-        <div className={s.headerTitleRow}>
-          <h1 className={s.headerTitle}>{save.savedNo ? `Kayıt ${save.savedNo}` : result ? 'Analiz sonucu' : 'Yeni analiz'}</h1>
-          {tag}
-        </div>
+    <section className={s.infoCard}>
+      <div className={s.infoTop}>
+        <h1 className={s.infoTitle}>Hasta</h1>
+        {tag}
+      </div>
+      {/* Kayıt yalnızca bu tarayıcıda (IndexedDB). Demoda gerçek hasta adı girilmemeli. */}
+      <label className={s.field}>
+        <span className={s.smallLabel}>Hasta adı soyadı</span>
+        <input
+          className={s.infoName}
+          placeholder="Ad Soyad"
+          value={save.name}
+          maxLength={80}
+          disabled={!!save.savedNo}
+          onChange={(e) => save.onName(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && canSave && save.onSave()}
+        />
+      </label>
+      <div className={s.facts}>
         <div className={s.dateRow}>
           <span className={s.dateIcon}>
             <Icon name="cal" size={16} />
@@ -62,32 +74,21 @@ export function AnalysisHeader({ status, photoUrl, onOpenFile, onOpenCamera, onN
             <p className={s.smallValue}>{formatDate(result ? new Date(result.created_at) : new Date(), !!result)}</p>
           </span>
         </div>
+        <div className={s.dateRow}>
+          <span className={s.dateIcon}>
+            <Icon name="users" size={16} />
+          </span>
+          <span>
+            <p className={s.smallLabel}>Kayıt</p>
+            <p className={s.smallValue}>{save.savedNo ?? '—'}</p>
+          </span>
+        </div>
       </div>
-      <div className={s.headerActions}>
-        {result ? (
-          <>
-            {/* Kayıt yalnızca bu tarayıcıda (IndexedDB). Demoda gerçek hasta adı girilmemeli. */}
-            <input
-              className={s.nameInput}
-              placeholder="Hasta adı soyadı"
-              aria-label="Hasta adı soyadı"
-              value={save.name}
-              maxLength={80}
-              disabled={!!save.savedNo}
-              onChange={(e) => save.onName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && canSave && save.onSave()}
-            />
-            <Button disabled={!canSave} onClick={save.onSave}>
-              {save.savedNo ? 'Kaydedildi' : 'Kaydet'}
-            </Button>
-            <IconButton icon="plus-koyu" label="Yeni analiz" variant="acik" onClick={onNew} />
-          </>
-        ) : (
-          <>
-            <IconButton icon="upload" label="Fotoğraf yükle" onClick={onOpenFile} disabled={status.kind === 'yukleniyor'} />
-            <IconButton icon="camera" label="Kameradan çek" onClick={onOpenCamera} disabled={status.kind === 'yukleniyor'} />
-          </>
-        )}
+      <div className={s.infoActions}>
+        <Button className={s.grow} disabled={!canSave} onClick={save.onSave}>
+          {save.savedNo ? 'Kaydedildi' : save.saving ? 'Kaydediliyor…' : 'Kaydet'}
+        </Button>
+        <IconButton icon="plus-koyu" label="Yeni analiz" variant="acik" onClick={onNew} disabled={status.kind === 'bos'} />
       </div>
       {save.error && (
         <p className={s.saveError} role="alert">
@@ -150,7 +151,7 @@ function HowItWorks() {
     ['Hasta adıyla kaydedin', 'Hasta Kayıtları’nda arşivlenir'],
   ];
   return (
-    <div className={s.floatCard}>
+    <div className={`${s.floatCard} ${s.fillSteps}`}>
       <div className={s.floatHead}>Nasıl çalışır?</div>
       {steps.map(([title, sub], i) => (
         <div key={title} className={`${s.step} ${i === 0 ? s.dark : ''}`}>
@@ -166,8 +167,10 @@ function HowItWorks() {
 }
 
 /** Karar ile en olası sınıf ayrı gösterilir (kullanıcı kararı); karar satırı siyah vurgulanır. */
-export function ClassCard({ title = 'Olası sınıflar', result, mode, info, showUncertain, gradcamOn, onGradcam }: {
+export function ClassCard({ title = 'Olası sınıflar', result, mode, info, showUncertain, gradcamOn, onGradcam, actions }: {
   title?: string;
+  /** Kartın altına ek eylemler (Hasta Kayıtları: PDF rapor). */
+  actions?: ReactNode;
   result: PredictResponse;
   mode: Mode;
   info: ModelResponse;
@@ -179,20 +182,20 @@ export function ClassCard({ title = 'Olası sınıflar', result, mode, info, sho
   const screened = m.decision_reason === 'tarama_esigi_asildi';
   const typeOf = (c: ClassCode) => TYPE_LABEL[info.classes.find((x) => x.code === c)!.type];
   const t = Math.round(info.thresholds.screening_mel * 100);
+  const falseAlarm = Math.round((1 - info.metrics.external_test.mel_precision_screening) * 100);
   return (
-    <div className={s.floatCard}>
+    <div className={`${s.floatCard} ${s.fillSteps}`}>
       <div className={s.floatHead}>
         <span>{title}</span>
         {result.uncertain ? showUncertain && <Tag tone="uyari">Emin değil</Tag> : <Tag tone="vurgu">Emin</Tag>}
       </div>
       <div className={s.decision}>
-        <p className={s.decisionMain}>
-          Karar: {className(m.decision, info)}
-          {screened && ` (tarama eşiği %${t} aşıldı)`}
-        </p>
+        <p className={s.decisionMain}>Karar: {className(m.decision, info)}</p>
         {screened && (
           <p className={s.decisionSub}>
-            En olası sınıf: {className(result.most_likely.code, info).toLocaleLowerCase('tr')} {percent(result.most_likely.probability)}
+            {/* Tarama notu burada (2026-12-03): melanom kartının metni sabit kalsın diye; kısa hâli, uzunu PDF'te.
+                En olası sınıf yazılmaz: hemen altındaki listede 01 satırı. */}
+            Eşik %{t} aşıldı: inceleme önerilir; bu uyarıların %{falseAlarm}'i yanlış alarm.
           </p>
         )}
       </div>
@@ -216,6 +219,7 @@ export function ClassCard({ title = 'Olası sınıflar', result, mode, info, sho
           Orijinal
         </Button>
       </div>
+      {actions}
     </div>
   );
 }
@@ -293,7 +297,7 @@ export function ImageArea(props: {
           text={props.health === false ? 'Model ulaşılamıyor' : result ? `ConvNeXt-T · ${result.model.version}` : 'Model hazır'}
         />
       </div>
-      <div className={`${s.imageRow} ${result ? s.result : ''}`}>
+      <div className={s.imageRow}>
         {box}
         {result ? (
           <ClassCard result={result} mode={mode} info={info} showUncertain={props.showUncertain} gradcamOn={props.gradcamOn} onGradcam={props.onGradcam} />
@@ -307,6 +311,10 @@ export function ImageArea(props: {
 
 /* ---------------- Metrik kartları ---------------- */
 
+/**
+ * Açıklama metinleri SABİT (2026-12-03): analizden önce de görünür, yalnızca sayı "—" ve çubuklar gri. Böylece boş ve
+ * sonuç durumunda kartlar aynı boyda; iki kartın metni yakın uzunlukta (aynı satırda eşit yükseklik).
+ */
 export function MetricCards({ result, mode, info }: { result: PredictResponse | null; mode: Mode; info: ModelResponse }) {
   const t = info.thresholds.screening_mel;
   const risk = result?.modes[mode].risk;
@@ -318,20 +326,12 @@ export function MetricCards({ result, mode, info }: { result: PredictResponse | 
           Risk seviyesi {result && mode === 'tarama' && <Tag>Tarama modu</Tag>}
         </div>
         <p className={`${s.metricValue} ${risk ? '' : s.empty}`}>{risk ? RISK_LABEL[risk] : '—'}</p>
-        <div className={s.spacer} />
         <div className={s.scale} aria-hidden>
           {(['dusuk', 'orta', 'yuksek'] as Risk[]).map((r) => (
             <span key={r} className={risk ? `${s[r]} ${r === risk ? s.on : ''}` : ''} />
           ))}
         </div>
-        {result && result.modes[mode].decision_reason === 'tarama_esigi_asildi' && (
-          <p className={s.screenNote}>{screenNote(info)}</p>
-        )}
-        <p className={s.caption}>
-          {result
-            ? `Düşük · Orta · Yüksek. ${RISK_RULE}`
-            : 'Analizden sonra dolar'}
-        </p>
+        <p className={s.caption}>{RISK_CAPTION}</p>
       </section>
       <section className={s.metric}>
         <div className={s.metricHead}>
@@ -339,22 +339,22 @@ export function MetricCards({ result, mode, info }: { result: PredictResponse | 
           {mel !== undefined && (mel >= t ? <Tag tone="uyari">Eşik {percent(t)} aşıldı</Tag> : <Tag>Eşiğin altında</Tag>)}
         </div>
         <p className={`${s.metricValue} ${mel === undefined ? s.empty : ''}`}>{mel === undefined ? '—' : percent(mel)}</p>
-        <div className={s.spacer} />
         <div className={s.bar} aria-hidden>
-          {mel !== undefined && (
-            <>
-              <span className={s.barFill} style={{ width: `${mel * 100}%` }} />
-              <span className={s.barThreshold} style={{ left: `${t * 100}%` }} />
-            </>
-          )}
+          {mel !== undefined && <span className={s.barFill} style={{ width: `${mel * 100}%` }} />}
+          <span className={s.barThreshold} style={{ left: `${t * 100}%` }} />
         </div>
         <p className={s.caption}>
-          {mel === undefined ? 'Analizden sonra dolar' : `Siyah çizgi: tarama eşiği (${percent(t)}) · kalibre edilmiş olasılık`}
+          Siyah çizgi: tarama eşiği ({percent(t)}), kalibre edilmiş olasılık. Normal modda karar en yüksek olasılıktır;
+          Tarama modunda {percent(t)} ve üstünde melanom kararı verilir.
         </p>
       </section>
     </div>
   );
 }
+
+/** Risk kartının sabit açıklaması: RISK_RULE'un kısa hâli (melanom kartıyla yakın uzunlukta; uzunu PDF'te). */
+const RISK_CAPTION =
+  'Risk modelin kararından türetilir: kötü huylu → Yüksek; öncül ya da emin olunmayan iyi huylu → Orta; emin olunan iyi huylu → Düşük. Model risk skoru üretmez.';
 
 /* ---------------- Sabit uyarı: başlığın altında, her durumda (boş, yükleniyor, sonuç, hata) görünür ---------------- */
 
@@ -367,52 +367,141 @@ export function Disclaimer() {
   );
 }
 
-/* ---------------- Sınıf olasılıkları tablosu (7 sınıfın hepsi) ---------------- */
+/* ---------------- Sınıf olasılıkları şeridi (7 sınıfın hepsi, yan yana) ---------------- */
 
-export function ClassTable({ result, info }: { result: PredictResponse | null; info: ModelResponse }) {
-  const rows = [...info.classes].sort((a, b) => (result ? result.probabilities[b.code] - result.probabilities[a.code] : 0));
+/**
+ * Sıra SABİT (info.classes sırası): olasılığa göre sıralasaydık hücreler her analizde yer değiştirir, hekim aynı sınıfı
+ * her seferinde yeniden arardı. Modelin kararı (seçili modda) koyu kenarlıkla vurgulanır. Analizden önce "—".
+ */
+export function ClassStrip({ result, mode, info }: { result: PredictResponse | null; mode: Mode; info: ModelResponse }) {
+  const decision = result?.modes[mode].decision;
   return (
-    <Panel title="Sınıf olasılıkları" action={<span className={s.tableHint}>7 sınıf</span>}>
-      <table className={s.table}>
-        <thead>
-          <tr>
-            <th>Sınıf</th>
-            <th>Kod</th>
-            <th>Tür</th>
-            <th>Olasılık</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((c) => (
-            <tr key={c.code}>
-              <td>{c.name}</td>
-              <td>{c.code}</td>
-              <td>
-                <span className={s.typeCell}>
-                  <RiskDot risk={TYPE_RISK[c.type]} small />
-                  {TYPE_LABEL[c.type]}
-                </span>
-              </td>
-              <td>{result ? percent(result.probabilities[c.code]) : '—'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Panel>
+    <section className={s.strip} aria-label="Sınıf olasılıkları">
+      <div className={s.stripHead}>
+        <span className={s.stripTitle}>Sınıf olasılıkları</span>
+        <span className={s.stripHint}>7 sınıf · sıra sabit{decision ? ' · koyu kenarlık: modelin kararı' : ''}</span>
+      </div>
+      <div className={s.stripCells}>
+        {info.classes.map((c) => {
+          const p = result?.probabilities[c.code];
+          return (
+            <div key={c.code} className={`${s.stripCell} ${c.code === decision ? s.decided : ''}`} aria-current={c.code === decision || undefined}>
+              <p className={s.stripName}>{c.name}</p>
+              <div className={s.stripMeta}>
+                <span>{c.code}</span>
+                <RiskDot risk={TYPE_RISK[c.type]} small />
+                <span>{TYPE_LABEL[c.type]}</span>
+                <span className={`${s.stripValue} ${p === undefined ? s.empty : ''}`}>{p === undefined ? '—' : percent(p)}</span>
+              </div>
+              <span className={s.stripBar} aria-hidden>
+                {p !== undefined && <span style={{ width: `${p * 100}%` }} />}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
-/* ---------------- Asistan (v1: şablon + sabit cevaplar, LLM yok) ---------------- */
+/* ---------------- Asistan: öneri butonları (şablon) + serbest soru (W6, sunucudaki LLM) ---------------- */
 
-export type Message = { role: 'bot' | 'user'; text: string };
+export type { Message };
 
-export function AssistantPanel({ messages, chips, hasResult, onChip, subtitle = 'Sonuç yorumlama asistanı' }: {
-  subtitle?: string;
+/** Serbest soru kutusu (asistan yalnızca Yeni Analiz'de; Hasta Kayıtları'nda sohbet yok). */
+export type AskProps = {
+  /** /model assistant.llm ve bir sonuç var: kutu açık. */
+  enabled: boolean;
+  /** Kutu kapalıyken neden kapalı olduğunu söyleyen yer tutucu. */
+  disabledText: string;
+  /** Sunucudan gelen gizlilik uyarısı (assistant.notice); kutunun altında. */
+  notice: string | null;
+  /** Cevap bekleniyor: kutu kilitli, "yazıyor…" balonu. */
+  busy: boolean;
+  /** 429: since'den until'e (ms) kadar kilitli. Otomatik tekrar YOK; süre dolunca kutu yeniden açılır. */
+  lock?: AskLock;
+  onSend: (text: string) => void;
+};
+
+export type AskLock = { since: number; until: number };
+
+/**
+ * Kilidin dolmasına kalan saniye; 0 = kilit yok. Saniyede bir güncellenir.
+ * Saat, kilit değişince kilidin konduğu andan (since) başlar: kutu sayfayla birlikte baştan beri açık olduğu için
+ * açılıştaki "şimdi"yi kullansaydık süre olduğundan uzun görünürdü (15 s'lik Retry-After "18 saniye" yazıyordu).
+ */
+function useSecondsLeft(lock?: AskLock): number {
+  const [clock, setClock] = useState({ lock, now: lock?.since ?? 0 });
+  if (clock.lock !== lock) setClock({ lock, now: lock?.since ?? 0 }); // kilit değişti: saati sıfırla (render'da, React kalıbı)
+  useEffect(() => {
+    if (!lock) return;
+    const t = setInterval(() => setClock((c) => ({ ...c, now: Date.now() })), 1000);
+    return () => clearInterval(t);
+  }, [lock]);
+  const now = clock.lock === lock ? clock.now : (lock?.since ?? 0);
+  return lock ? Math.max(0, Math.ceil((lock.until - now) / 1000)) : 0;
+}
+
+function AskBox({ ask }: { ask: AskProps }) {
+  const [text, setText] = useState('');
+  const secondsLeft = useSecondsLeft(ask.lock);
+  const open = ask.enabled && !ask.busy && secondsLeft === 0;
+  const canSend = open && text.trim().length > 0;
+  const placeholder = !ask.enabled
+    ? ask.disabledText
+    : secondsLeft > 0
+      ? `Çok fazla soru: ${secondsLeft} saniye sonra tekrar sorabilirsiniz`
+      : ask.busy
+        ? 'Cevap bekleniyor…'
+        : 'Sonuç hakkında soru yazın…';
+  const send = () => {
+    if (!canSend) return;
+    ask.onSend(text);
+    setText('');
+  };
+  return (
+    <>
+      <form
+        className={s.ask}
+        onSubmit={(e) => {
+          e.preventDefault();
+          send();
+        }}
+      >
+        <span className={s.askPlus}>
+          <Icon name="plus" size={16} />
+        </span>
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          disabled={!open}
+          maxLength={MAX_QUESTION}
+          placeholder={placeholder}
+          aria-label="Soru yazın"
+        />
+        <button type="submit" className={canSend ? s.askSendOn : s.askSend} disabled={!canSend} aria-label="Gönder">
+          <Icon name={canSend ? 'send' : 'send-pasif'} size={17} />
+        </button>
+      </form>
+      {ask.enabled && ask.notice && <p className={s.askNotice}>{ask.notice}</p>}
+    </>
+  );
+}
+
+/**
+ * Serbest soru örneği: yalnızca olasılıklardan cevaplanabilir. Şablon çiplerle AYNI grupta, LLM açıkken ve sonuç varken.
+ * Diğer iki eski örnek ("tarama modunda karar…", "en olası iki sınıf…") şablon çiplerle aynı işi yapıyordu: çıkarıldı.
+ */
+const LLM_QUESTION = 'Melanom olasılığı neden bu düzeyde?';
+
+export function AssistantPanel({ messages, chips, hasResult, onChip, ask }: {
   messages: Message[];
   chips: ChipId[];
   hasResult: boolean;
   onChip: (id: ChipId) => void;
+  ask: AskProps;
 }) {
+  const empty = messages.length === 0 && !ask.busy;
   return (
     <Panel className={s.assistant}>
       <div className={s.assistantHead}>
@@ -421,74 +510,85 @@ export function AssistantPanel({ messages, chips, hasResult, onChip, subtitle = 
         </span>
         <span>
           <p className={s.assistantTitle}>Asistan</p>
-          <p className={s.assistantSub}>{subtitle}</p>
+          <p className={s.assistantSub}>Sonuç yorumlama asistanı</p>
         </span>
       </div>
-      <div className={s.messages} aria-live="polite">
-        {messages.length === 0 ? (
+      <div className={`${s.messages} ${empty ? s.messagesEmpty : ''}`} aria-live="polite">
+        {empty ? (
+          // Boş durum: mesaj alanının ortasında (boşluk bilinçli görünsün). Öneriler aşağıda, soru kutusunun üstünde.
           <div className={s.emptyChat}>
-            <span className={s.emptyChatIcon}>
-              <Icon name="spark" size={20} />
-            </span>
             <p className={s.emptyChatTitle}>{hasResult ? 'Özet kapalı' : 'Henüz analiz yok'}</p>
             <p className={s.emptyChatText}>
-              {hasResult ? 'Otomatik özet Ayarlar’da kapalı. Aşağıdaki önerilerden birini seçebilirsiniz.' : 'Fotoğraf analiz edildikten sonra sonucu açıklar. Teşhis koymaz.'}
+              {hasResult
+                ? 'Otomatik özet Ayarlar’da kapalı. Aşağıdaki önerilerden birini seçin ya da soru yazın.'
+                : 'Fotoğraf analiz edilince modelin sonucunu açıklar ve sorularınızı yanıtlar. Teşhis koymaz.'}
             </p>
           </div>
         ) : (
-          messages.map((m, i) =>
-            m.role === 'bot' ? (
-              <div key={i} className={s.msgBot}>
+          <>
+            {messages.map((m, i) =>
+              m.role === 'bot' ? (
+                <div key={i} className={s.msgBot}>
+                  <span className={s.msgBotIcon}>
+                    <Icon name="spark-kucuk-beyaz" size={13} />
+                  </span>
+                  <div className={s.bubbleWrap}>
+                    <p className={m.kind === 'hata' ? `${s.bubble} ${s.bubbleError}` : s.bubble}>{m.text}</p>
+                    {m.fallback && <p className={s.bubbleNote}>Otomatik cevap kontrolden geçmedi; yerine sonuç özeti gösterildi.</p>}
+                  </div>
+                </div>
+              ) : (
+                <p key={i} className={s.msgUser}>
+                  {m.text}
+                </p>
+              ),
+            )}
+            {ask.busy && (
+              <div className={s.msgBot}>
                 <span className={s.msgBotIcon}>
                   <Icon name="spark-kucuk-beyaz" size={13} />
                 </span>
-                <p className={s.bubble}>{m.text}</p>
+                <p className={`${s.bubble} ${s.bubbleTyping}`}>Yazıyor…</p>
               </div>
-            ) : (
-              <p key={i} className={s.msgUser}>
-                {m.text}
-              </p>
-            ),
-          )
+            )}
+          </>
         )}
       </div>
+      {/* Tek öneri grubu (2026-12-03): şablon çipler + (LLM açıksa) bir serbest soru örneği, soru kutusunun hemen üstünde */}
       <div className={s.chips}>
         {chips.map((id) => (
           <Chip key={id} onClick={() => onChip(id)}>
             {CHIP_LABEL[id]}
           </Chip>
         ))}
+        {ask.enabled && (
+          <Chip disabled={ask.busy} onClick={() => ask.onSend(LLM_QUESTION)}>
+            {LLM_QUESTION}
+          </Chip>
+        )}
       </div>
-      {/* Serbest soru W6'ya (LLM + RAG) kadar pasif. */}
-      <div className={s.ask} title="Serbest soru W6'da açılacak">
-        <span className={s.askPlus}>
-          <Icon name="plus" size={16} />
-        </span>
-        <input disabled placeholder="Yakında: serbest soru" aria-label="Soru yazın (henüz kapalı)" />
-        <span className={s.askSend}>
-          <Icon name="send-pasif" size={17} />
-        </span>
-      </div>
+      <AskBox ask={ask} />
     </Panel>
   );
 }
 
 /* ---------------- Hekim kontrol listesi (ABCDE): hekimin işaretlemesi, skor değil ---------------- */
 
-export function Checklist({ value, onChange }: { value: Abcde; onChange: (v: Abcde) => void }) {
+/** readOnly: Hasta Kayıtları'nda kayıttaki değerler, değiştirilemez (onChange verilmez). */
+export function Checklist({ value, onChange }: { value: Abcde; onChange?: (v: Abcde) => void }) {
+  const readOnly = !onChange;
   return (
     <Panel title="Hekim kontrol listesi" className={s.checklist}>
       <div className={s.checkBox}>
-        <p className={s.checkTitle}>Dermoskopik değerlendirme (ABCDE)</p>
         {ABCDE_ITEMS.map(([key, label]) => (
-          <label key={key} className={s.checkItem}>
-            <input type="checkbox" checked={value[key]} onChange={(e) => onChange({ ...value, [key]: e.target.checked })} />
+          <label key={key} className={`${s.checkItem} ${readOnly ? s.readOnly : ''}`}>
+            <input type="checkbox" checked={value[key]} disabled={readOnly} onChange={(e) => onChange?.({ ...value, [key]: e.target.checked })} />
             <span className={s.checkMark}>{value[key] && <Icon name="check-beyaz" size={12} />}</span>
             <span>{label}</span>
           </label>
         ))}
       </div>
-      <p className={s.checkNote}>Sizin değerlendirmeniz; modele gönderilmez, skora çevrilmez. Kayıtla birlikte saklanır.</p>
+      <p className={s.checkNote}>{readOnly ? 'ABCDE · kayıttaki işaretleme, salt okunur.' : 'ABCDE · modele gönderilmez, skora çevrilmez.'}</p>
     </Panel>
   );
 }

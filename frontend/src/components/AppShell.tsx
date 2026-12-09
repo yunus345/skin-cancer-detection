@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { NavLink, Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { DOCTOR } from '../demo';
 import { Icon, type IconName } from './Icon';
 import s from './AppShell.module.css';
@@ -19,10 +19,6 @@ function TopBar() {
   const search = (v: string) => navigate(v ? `/kayitlar?ara=${encodeURIComponent(v)}` : '/kayitlar', { replace: pathname === '/kayitlar' });
   return (
     <header className={s.top}>
-      {/* Uygulama adı yok (kullanıcı kararı): yalnızca halka ikonu. */}
-      <Link to="/analiz" className={s.logo} aria-label="Yeni Analiz">
-        <Icon name="logo" size={30} />
-      </Link>
       <nav className={s.menu} aria-label="Ana menü">
         {TABS.map((t) => (
           <NavLink key={t.to} to={t.to} className={({ isActive }) => `${s.tab} ${isActive ? s.active : ''}`}>
@@ -52,16 +48,16 @@ function TopBar() {
   );
 }
 
-/** Üç sütunlu sayfa: her ekran sol / orta / sağ içeriğini verir. */
-export function AppShell({ left, middle, right }: { left: ReactNode; middle: ReactNode; right: ReactNode }) {
+/**
+ * Sayfa: üst menü + sayfanın kendi ızgarası (children). Üç ekran da aynı 1440 px kapsayıcıda (DESIGN.md "Yerleşim"):
+ * menünün sol kenarı sol sütunla, profilin sağ kenarı sağ sütunla aynı çizgide. 2026-12-03'e kadar burada ortak bir üç
+ * sütun gövdesi de vardı; her ekran kendi satırlı ızgarasına geçince kaldırıldı.
+ */
+export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className={s.page}>
       <TopBar />
-      <main className={s.body}>
-        <div className={`${s.column} ${s.left}`}>{left}</div>
-        <div className={`${s.column} ${s.middle}`}>{middle}</div>
-        <div className={`${s.column} ${s.rightCol}`}>{right}</div>
-      </main>
+      {children}
     </div>
   );
 }

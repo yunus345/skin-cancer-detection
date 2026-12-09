@@ -4,6 +4,7 @@
 fastapi==0.163.1
 uvicorn==0.54.0
 python-multipart==0.0.34   # FastAPI'nin multipart/form-data (dosya yükleme) okuması için
+google-genai==3.6.1        # W6 asistan, varsayılan LLM sağlayıcısı (Gemini). Claude için ayrıca: pip install anthropic
 # Testler
 pytest==9.2.0
 httpx==0.28.1              # testlerde gerçek HTTP istemcisi

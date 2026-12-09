@@ -18,6 +18,8 @@ export const MODEL_INFO: ModelResponse = {
     { code: 'nv', name: 'Melanositik nevüs', type: 'iyi' },
     { code: 'vasc', name: 'Vasküler lezyon', type: 'iyi' },
   ],
+  // Mock'ta soru hiçbir yere gönderilmez (?asistan=kapali: llm false).
+  assistant: { llm: true, provider: 'mock', model: 'mock', notice: 'Mock asistan: soru hiçbir yere gönderilmez, cevaplar sabit metindir.' },
   metrics: {
     external_test: {
       set: 'ISIC 2018, 1512 görüntü, eğitimde kullanılmadı',

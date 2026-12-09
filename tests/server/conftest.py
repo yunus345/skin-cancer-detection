@@ -63,3 +63,29 @@ def server():
 @pytest.fixture(scope='session')
 def server_url(server):
     return server[0]
+
+
+# --- canlı LLM testleri (test_chat_live.py) ---------------------------------------------------------------------------
+# Gerçek sağlayıcıya istek atar (ücretsiz kotadan yer, ağ ister). Yalnızca açıkça istenince: pytest -m live
+
+def pytest_configure(config):
+    config.addinivalue_line('markers', 'live: gerçek LLM sağlayıcısına istek atar (pytest -m live)')
+
+
+def pytest_collection_modifyitems(config, items):
+    if 'live' in (config.option.markexpr or ''):
+        return
+    skip = pytest.mark.skip(reason='canlı LLM testi: pytest -m live ile çalıştırın')
+    for item in items:
+        if 'live' in item.keywords:
+            item.add_marker(skip)
+
+
+def pytest_terminal_summary(terminalreporter):
+    """Sağlayıcı yüzünden atlanan canlı testler özette AYRICA ve açıkça yazılır: geçti sayılmaz."""
+    skipped = [r for r in terminalreporter.stats.get('skipped', []) if 'atlandı (sağlayıcı)' in str(r.longrepr)]
+    if skipped:
+        terminalreporter.write_sep('=', f'atlandı (sağlayıcı): {len(skipped)} test; GEÇTİ SAYILMAZ, sonra tekrar '
+                                        'çalıştırın', red=True, bold=True)
+        for r in skipped:
+            terminalreporter.write_line(f'  {r.nodeid}')

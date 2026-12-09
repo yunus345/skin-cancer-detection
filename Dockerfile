@@ -27,7 +27,8 @@ allow_patterns=['config.json', '*.pt'])"
 # --- 3) Çalışan imaj ------------------------------------------------------------------------------------------------
 FROM python:3.13-slim
 # PYTHONDONTWRITEBYTECODE: .pyc yazma; PYTHONUNBUFFERED: log anında görünsün.
-# HF_HUB_OFFLINE: kütüphane kurulu olsa da çalışırken Hugging Face'e gitmesin (sunucu dışarıya istek atmaz).
+# HF_HUB_OFFLINE: kütüphane kurulu olsa da çalışırken Hugging Face'e gitmesin. Sunucu dışarıya yalnızca LLM anahtarı
+# verilirse (-e GEMINI_API_KEY) ve yalnızca /chat soruları için istek atar.
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HF_HUB_OFFLINE=1 \
     DERMA_DEVICE=cpu DERMA_MODEL_DIR=/app/models/final_v1
 WORKDIR /app

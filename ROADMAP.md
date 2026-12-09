@@ -21,8 +21,8 @@
 | C3: Daha güçlü ön eğitim | **Atlandı** |
 | C4: Final v2 kararı | ✅ Bitti (seçenek B: 5 fold ensemble) |
 | C5: Tek ölçüm ve karşılaştırma | ✅ Bitti: **v1 kalıyor** (commit c9eee16) |
-| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`), W4 frontend mock API ile ✅ (`feature/web`, 2026-11-30); W3 backend ✅ (W3a-e, 2026-12-01); W5 dar kapsam ✅ (Docker + geçici tünel, canlıya alınmadı, 2026-12-02); `main`'e birleşti, `web-v1` ✅; **sıradaki** W6 (LLM, RAG yok), sonra R, en son isteğe bağlı RAG (W7) |
-| R: Rapor | Bekliyor (**en son iş**) |
+| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`), W4 frontend mock API ile ✅ (`feature/web`, 2026-11-30); W3 backend ✅ (W3a-e, 2026-12-01); W5 dar kapsam ✅ (Docker + geçici tünel, canlıya alınmadı, 2026-12-02); `main`'e birleşti, `web-v1` ✅; W6 (LLM, RAG yok) ✅ canlı test geçti, `web-v1.1` (2026-12-09); sırada R, en son isteğe bağlı RAG (W7) |
+| R: Rapor | **Sırada** (en son iş) |
 
 ---
 
@@ -205,16 +205,16 @@ Aşağıdakiler kalıcı barındırma içindi; ertelendi:
 
 ## W6. Asistan v2: LLM, küçük kapsam (RAG yok)
 Sıra (2026-12-02, kullanıcı kararı): **W6 (RAG'siz) → R (rapor) → isteğe bağlı RAG (W7)**.
-- [ ] `POST /api/chat`: istekte `/predict` sonucu + soru (sunucu durumsuz); sonuç güvenilmez girdi olarak doğrulanır.
-- [ ] LLM'e **görüntü gönderilmez**, yalnızca sayısal sonuç ve kurallar. Model: Claude Haiku.
-- [ ] Anahtar yalnızca backend'de ortam değişkeninde (`ANTHROPIC_API_KEY`); repoya ve frontend'e girmez. Anahtar yoksa
-  asistan bugünkü şablon cevaplarla çalışır.
-- [ ] Sistem promptu: teşhis koymaz, yalnızca model çıktısını açıklar, sonuçta olmayanı söylemez, emin değilse söyler,
-  her cevapta "tanı hekime aittir".
-- [ ] `/chat`'e istek sınırı; cevap uzunluğu sınırlı. Cevaptaki sayılar sonuçtaki sayılarla aynı olmalı.
-- [ ] Testler: anahtar yokken davranış, kötü niyetli / alakasız soru ("bu kesin kanser mi?"), sonuçla çelişen cevap
-  üretmeme.
-- [ ] Serbest metin kutusu bu aşamada açılır.
+- [x] W6a `POST /api/chat` (`feature/chat`, 2026-12-03): sonuç güvenilmez girdi, olasılıklardan yeniden hesaplanır; HMAC
+  imzalı geçmiş; kodla sayı/hüküm koruması + şablon yedek; `/chat` 20/dk. LLM'e **görüntü gönderilmez**.
+- [x] Sağlayıcı değiştirilebilir (`DERMA_LLM_PROVIDER`): **Gemini ücretsiz katman** varsayılan (`gemini-3.6-flash`,
+  yedek `gemini-3.5-flash-lite`, 429/503/504'te bir kez; SDK tekrarları kapalı), Claude tek ayarla. Anahtar yalnızca
+  backend'de (`GEMINI_API_KEY`); yoksa `llm: false`, şablon cevaplar. Teşhis: `python -m server.llm_check`.
+- [x] Sistem promptu: teşhis koymaz, yalnızca model çıktısını açıklar, emin değilse söyler, "tanı hekime aittir".
+- [x] Testler: anahtarsız davranış, kötü niyetli / alakasız soru, sonuçla çelişen cevap (anahtarsız 163 test).
+- [x] W6b serbest metin kutusu açıldı (gizlilik uyarısı altında; sohbet saklanmaz: kayıt/JSON/PDF dışı). vitest 37, e2e 5/5.
+- [x] Canlı test (2026-12-09): 10 sorunun her biri en az bir kez geçti, gerçek hüküm yok; yanlış alarmlar (reddeden
+  cümleler) gerçek metinle birim testinde. `feature/chat` → `main`, etiket `web-v1.1`.
 
 ## W7. RAG (isteğe bağlı, R bittikten sonra)
 - [ ] RAG ile 3–5 ilgili paragraf bulunur; LLM'e kurallar + sonuç + paragraflar + soru gider; cevap kaynaklarıyla döner.
@@ -231,6 +231,8 @@ Sıra (2026-12-02, kullanıcı kararı): **W6 (RAG'siz) → R (rapor) → isteğ
 
 - [ ] Ayrı rapor promptu kullanılır (outline önce, her sayının yanında kaynak dosya, yeni ölçüm yok).
 - [ ] İçerik: problem, veri, yöntem, deney süreci, v1 / v2 sonuçları, dış test analizi, web uygulaması (mimari, ekranlar, gizlilik kararları), sınırlamalar, gelecek çalışmalar.
+  - Sınırlama (2026-12-03): asistan sohbeti saklanmaz, denetim kaydı yok (izlenebilirlik); klinik kullanımda gerekirdi
+    (`docs/design/DESIGN.md` Asistan v2). Gemini ücretsiz katmanı klinik kullanıma uygun değil (`docs/api.md` Gizlilik).
 - [ ] Yeni eğitim gerektirmeyen ek analizler (isteğe bağlı, `IDEAS.md`'den en fazla 2–3 tane): yanlış tahmin galerisi, Grad-CAM örnekleri, kalibrasyon diyagramı, ConvNeXt-Small eğitim eğrileri karşılaştırması.
 
 **✅ R aşaması bitti sayılır:** Rapor teslim formatında hazır. Proje biter.

@@ -23,14 +23,16 @@ export function LesionImage({ src, heatmap, opacity, dim, alt = 'Yüklenen foto�
     img.src = src;
   }, [src]);
 
-  if (!size) return null;
+  // Akışta (2026-12-03): genişlik kutunun genişliği, yükseklik fotoğrafın oranından (viewBox). Kutu fotoğrafın
+  // oranına uyar; üstte/altta boş alan kalmaz. Boyut gelene kadar 4:3 yer tutucu (HAM10000 oranı), sayfa zıplamasın.
+  if (!size) return <svg viewBox="0 0 4 3" aria-hidden style={{ display: 'block', width: '100%', height: 'auto' }} />;
   return (
     <svg
       viewBox={`0 0 ${size.w} ${size.h}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
       aria-label={alt}
-      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: dim ? 0.5 : 1 }}
+      style={{ display: 'block', width: '100%', height: 'auto', opacity: dim ? 0.5 : 1 }}
     >
       <image href={src} x="0" y="0" width={size.w} height={size.h} />
       {heatmap && <image href={heatmap} x="0" y="0" width={size.w} height={size.h} preserveAspectRatio="none" opacity={opacity} />}

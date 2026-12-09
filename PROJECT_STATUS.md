@@ -1,6 +1,6 @@
 # Proje Durumu
 
-Son güncelleme: 2026-11-30. Ayrıntılı plan: [ROADMAP.md](ROADMAP.md). Denetim raporu (2026-10-26, üzerine
+Son güncelleme: 2026-12-09. Ayrıntılı plan: [ROADMAP.md](ROADMAP.md). Denetim raporu (2026-10-26, üzerine
 yazılmaz): [docs/AUDIT_2026-10-26.md](docs/AUDIT_2026-10-26.md). Deney geçmişi: [EXPERIMENTS.md](EXPERIMENTS.md).
 
 ## Nerede kaldık
@@ -99,7 +99,17 @@ ROADMAP sürüm 2 (2026-11-19): A → C → W (web uygulaması) → R (rapor). A
 - [x] W5 dar kapsam (2026-12-02, canlıya alınmadı): tünel arkasında gerçek IP (W5a, `pytest tests/server` 91 test),
   CPU Dockerfile + `.gitattributes` + README Mac/Windows/tünel/Olmazsa (W5b). Konteynerde uçtan uca test geçti.
 
+- [x] W6 asistan (LLM, RAG yok), `feature/chat` (2026-12-03): `POST /api/chat` (Gemini ücretsiz katman + yedek model,
+  imzalı geçmiş, kodla sayı/hüküm koruması), serbest soru kutusu; sohbet saklanmaz. Üç ekran tek ızgara (2026-12-03).
+  Canlı test (2026-12-09): son iki koşuda 10 sorunun her biri en az bir kez geçti (son koşu 9/10); hiçbir cevapta gerçek
+  hüküm, tedavi önerisi ya da uydurma sayı yok. Başarısızlıkların hepsi korumanın yanlış alarmıydı ("kesinlikle iyi huylu
+  olduğu söylenemez" gibi reddeden cümleler); gerçek metinlerle birim testine girdi. pytest 185, vitest 37, e2e 5/5.
+  `main`'e birleşti, etiket `web-v1.1`.
+
 ## Sıradaki tek adım
 
-W (v1) bitti: `feature/web` → `main` birleşti, etiket `web-v1` (2026-12-02); `main`'de pytest 91, vitest 27, build
-temiz. Sıradaki: **W6 (LLM asistan, isteğe bağlı) mı R (rapor) mı, kullanıcı seçecek.** Fikirler: `IDEAS.md`.
+**R (rapor): outline.** Önce yalnızca bölüm başlıkları ve her bölümde hangi sayının hangi dosyadan geleceği (yeni ölçüm
+yok). Ayrıntı: ROADMAP "Aşama R". Fikirler: `IDEAS.md`.
+
+Not (canlı test, anahtar): `read -s` ile yapıştırılan anahtarın başına görünmez kaçış karakteri girebiliyor; Google
+HTML 400 verir. Kontrol: `print -r -- ${GEMINI_API_KEY//[A-Za-z0-9_-]/x} | cat -v` başta `^[` göstermemeli.
