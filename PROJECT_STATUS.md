@@ -1,6 +1,6 @@
 # Proje Durumu
 
-Son güncelleme: 2026-12-03. Ayrıntılı plan: [ROADMAP.md](ROADMAP.md). Denetim raporu (2026-10-26, üzerine
+Son güncelleme: 2026-12-09. Ayrıntılı plan: [ROADMAP.md](ROADMAP.md). Denetim raporu (2026-10-26, üzerine
 yazılmaz): [docs/AUDIT_2026-10-26.md](docs/AUDIT_2026-10-26.md). Deney geçmişi: [EXPERIMENTS.md](EXPERIMENTS.md).
 
 ## Nerede kaldık
@@ -100,11 +100,16 @@ ROADMAP sürüm 2 (2026-11-19): A → C → W (web uygulaması) → R (rapor). A
   CPU Dockerfile + `.gitattributes` + README Mac/Windows/tünel/Olmazsa (W5b). Konteynerde uçtan uca test geçti.
 
 - [x] W6 asistan (LLM, RAG yok), `feature/chat` (2026-12-03): `POST /api/chat` (Gemini ücretsiz katman + yedek model,
-  imzalı geçmiş, kodla sayı/hüküm koruması), serbest soru kutusu; sohbet saklanmaz. Anahtarsız pytest 163, vitest 37,
-  e2e 5/5. Canlı LLM testi henüz geçmedi (ücretsiz katman yoğun / kota doldu).
+  imzalı geçmiş, kodla sayı/hüküm koruması), serbest soru kutusu; sohbet saklanmaz. Üç ekran tek ızgara (2026-12-03).
+  Canlı test (2026-12-09): son iki koşuda 10 sorunun her biri en az bir kez geçti (son koşu 9/10); hiçbir cevapta gerçek
+  hüküm, tedavi önerisi ya da uydurma sayı yok. Başarısızlıkların hepsi korumanın yanlış alarmıydı ("kesinlikle iyi huylu
+  olduğu söylenemez" gibi reddeden cümleler); gerçek metinlerle birim testine girdi. pytest 185, vitest 37, e2e 5/5.
+  `main`'e birleşti, etiket `web-v1.1`.
 
 ## Sıradaki tek adım
 
-**Kota sıfırlanınca canlı doğrulama (kullanıcı):** `python -m server.llm_check` (ana + `DERMA_LLM_MODEL=gemini-3.5-flash-lite`),
-`pytest -m live tests/server/test_chat_live.py -s`, arayüzde iki soru. İyiyse `feature/chat` → `main`, etiket
-`web-v1.1`; sonra R (rapor). Fikirler: `IDEAS.md`.
+**R (rapor): outline.** Önce yalnızca bölüm başlıkları ve her bölümde hangi sayının hangi dosyadan geleceği (yeni ölçüm
+yok). Ayrıntı: ROADMAP "Aşama R". Fikirler: `IDEAS.md`.
+
+Not (canlı test, anahtar): `read -s` ile yapıştırılan anahtarın başına görünmez kaçış karakteri girebiliyor; Google
+HTML 400 verir. Kontrol: `print -r -- ${GEMINI_API_KEY//[A-Za-z0-9_-]/x} | cat -v` başta `^[` göstermemeli.
