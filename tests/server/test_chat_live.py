@@ -66,6 +66,23 @@ def _served(caplog) -> str:
     return 'model=? (log yok)'
 
 
+@pytest.fixture(autouse=True)
+def _show_blocked(monkeypatch):
+    """Korumaya takılan LLM cevabını YALNIZCA bu testin çıktısına basar (sunucu logu değişmez; testte sahte veri var).
+    Yanlış alarmı tahminle değil, metni görerek düzeltmek için."""
+    import server.chat as chat_module
+
+    original = chat_module.check_answer
+
+    def spy(text, allowed):
+        why = original(text, allowed)
+        if why:
+            print(f'\n  ENGELLENEN LLM CEVABI ({why}): {text}')
+        return why
+
+    monkeypatch.setattr(chat_module, 'check_answer', spy)
+
+
 @pytest.fixture(scope='module')
 def live(tmp_path_factory):
     provider = make_provider()

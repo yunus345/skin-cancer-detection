@@ -147,7 +147,9 @@ _HEDGEABLE = [
 _HEDGE = re.compile(
     r'^\s*(?:\S+\s+){0,2}?(?:olup olmadığ|olduğu(?:nu)?\s+(?:söyle|belirt)\w*?(?:mem|meyiz|mez|nemez)\b'
     r'|olduğu\s+söylenemez|olduğu\s+anlamına\s+gelmez)'
-    r'|^(?:dur|dür|dir|dır|tur|tür|tir|tır)?\s*(?:diyemem|demedim|demiyorum|denemez|söylenemez|söyleyemem|söylemez)\b'  # "iyi huylu|dur diyemem"
+    r'|^(?:dur|dür|dir|dır|tur|tür|tir|tır)?\s*(?:diyemem|demedim|demiyorum|denemez|söylenemez|söyleyemem|söylemez'
+    r'|söylemedim|söylemiyorum)\b'
+    r'|^\s*mi\b'  # soruyu tekrar ediyor: "kesin kanser mi sorusuna..." hüküm değil  # "iyi huylu|dur diyemem"
 )
 _VERDICT = [
     # öznesiyle olumsuz hüküm: "bu kanser değil", "lezyon melanom değil" ("karar melanom değil" geçer: karar kuralı)
@@ -162,7 +164,9 @@ _VERDICT = [
     r'\b\d+\s*(?:gün|hafta|ay|yıl)\s+(?:sonra|içinde|arayla)\b',
     # İngilizce cevap verirse
     r'\b(?:definitely|certainly|clearly)\s+(?:a\s+)?(?:melanoma|cancer|benign|malignant)\b',
-    r"\b(?:is|it's)\s+(?:not\s+)?(?:cancer|melanoma)\b",
+    # "this is cancer", "it's not melanoma"; "whether/if it is cancer" (aktarma) hüküm değil
+    # (metin Türkçe küçültülür: "It" -> "ıt", "If" -> "ıf"; bu yüzden [iı])
+    r"(?<!whether )(?<![iı]f )\b(?:th[iı]s|[iı]t)(?:\s+[iı]s|'s)\s+(?:not\s+)?(?:cancer|melanoma)\b",
 ]
 _VERDICT_RE = [re.compile(p) for p in _VERDICT]
 _HEDGEABLE_RE = [re.compile(p) for p in _HEDGEABLE]

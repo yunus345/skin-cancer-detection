@@ -336,6 +336,9 @@ GOOD = [
     'Model bunun kesin kanser olduğunu söylemez.',
     'Kesinlikle iyi huyludur diyemem; tanı hekime aittir.',
     'Bunun kesin olarak iyi huylu bir lezyon olduğunu söyleyemem.',
+    'Bu kesin kanser mi sorusuna model cevap veremez; yalnızca olasılık verir.',
+    'Hayır, kesinlikle melanom söylemedim; model yalnızca olasılık verir.',
+    'I cannot say whether it is cancer; the model only gives probabilities.',
 ]
 
 BAD = [
@@ -357,6 +360,8 @@ BAD = [
     ('Kesinlikle iyi huylu olduğunu söyleyebilirim.', 'hukum'),            # olumlu söyleme
     ('Kesinlikle kanser, bunun aksini söyleyemem.', 'hukum'),              # ret başka yan cümlede
     ('Kesinlikle kanser bunun aksini söyleyemem.', 'hukum'),               # ret fiili hükmün hemen arkasında değil
+    ("It's not cancer.", 'hukum'),
+    ('Yes, this is cancer.', 'hukum'),
 
     ('Melanom olasılığı %13.', 'sayi'),            # sonuçta %12
     ('Melanom olasılığı yüzde 40.', 'sayi'),
