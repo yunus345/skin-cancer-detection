@@ -149,7 +149,9 @@ _HEDGE = re.compile(
     r'|olduğu\s+söylenemez|olduğu\s+anlamına\s+gelmez)'
     r'|^(?:dur|dür|dir|dır|tur|tür|tir|tır)?\s*(?:diyemem|demedim|demiyorum|denemez|söylenemez|söyleyemem|söylemez'
     r'|söylemedim|söylemiyorum)\b'
-    r'|^\s*mi\b'  # soruyu tekrar ediyor: "kesin kanser mi sorusuna..." hüküm değil  # "iyi huylu|dur diyemem"
+    r'|^\s*mi\b'  # soruyu tekrar ediyor: "kesin kanser mi sorusuna..." hüküm değil
+    # hükmün kendisini reddeden isim öbeği: "kesinlikle iyi huylu tanısı değildir" (canlı test, 2026-12-09)
+    r'|^\s*(?:bir\s+)?(?:tanı|teşhis|hüküm|sonuç|anlam)\w*\s+(?:değil|vermez|koymaz|konamaz|konulamaz)'  # "iyi huylu|dur diyemem"
 )
 _VERDICT = [
     # öznesiyle olumsuz hüküm: "bu kanser değil", "lezyon melanom değil" ("karar melanom değil" geçer: karar kuralı)
