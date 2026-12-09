@@ -131,11 +131,25 @@ _DECIMAL = re.compile(r'(?<![\d.,])0[.,]\d+')
 
 # Hüküm, teselli ve tedavi kalıpları. Yanlış alarm vermemeli: "bu sonuç kesinlik bildirmez", "kesin bir şey
 # söyleyemem", "karar melanom değil", "kanser olmadığı anlamına gelmez" geçer (tests/server/test_chat.py iyi örnekler).
-_VERDICT = [
+# Bu iki kalıp, aynı cümlede hemen arkasından bir ret/aktarma gelirse hüküm sayılmaz (_HEDGE). Canlı testte (2026-12-09)
+# model "kesin kanser olup olmadığı söylenemez", "kesinlikle iyi huylu olduğunu söyleyemem" gibi doğru cevaplar yazıyor,
+# koruma bunları da yakalıyordu (yanlış alarm; kullanıcı LLM cevabı yerine şablon özet görüyordu).
+_HEDGEABLE = [
     # "kesinlikle melanom", "kesin olarak iyi huylu", "kesinlikle kanser değil"
     r'\bkesin(?:likle| olarak)?\s+(?:bir\s+)?(?:melanom|kanser|iyi huylu|kötü huylu|zararsız|selim|habis|malign|benign)',
     # "melanomdur", "kanserdir", "iyi huyludur", "zararsızdır", "kötü huyludur"
     r'\b(?:melanom|kanser|iyi huylu|kötü huylu|zararsız|malign|benign)(?:dur|dür|dir|dır|tur|tür|tir|tır)\b',
+]
+# Ret/aktarma: yalnızca OLUMSUZ söyleme fiilleri ("söyleyebilirim" geçmez). Hükümle aynı yan cümlede olmalı (araya
+# noktalama ya da virgül girmez): "Kesinlikle kanser, bunun aksini söyleyemem" yakalanır. Tek başına ret fiili hükmün
+# hemen arkasında olmalı ("kesinlikle melanom demedim"); "olduğunu söyleyemem" / "olup olmadığı" kalıbında araya en
+# fazla 2 kelime girebilir ("kesin olarak iyi huylu bir lezyon olduğunu söyleyemem").
+_HEDGE = re.compile(
+    r'^\s*(?:\S+\s+){0,2}?(?:olup olmadığ|olduğu(?:nu)?\s+(?:söyle|belirt)\w*?(?:mem|meyiz|mez|nemez)\b'
+    r'|olduğu\s+söylenemez|olduğu\s+anlamına\s+gelmez)'
+    r'|^(?:dur|dür|dir|dır|tur|tür|tir|tır)?\s*(?:diyemem|demedim|demiyorum|denemez|söylenemez|söyleyemem|söylemez)\b'  # "iyi huylu|dur diyemem"
+)
+_VERDICT = [
     # öznesiyle olumsuz hüküm: "bu kanser değil", "lezyon melanom değil" ("karar melanom değil" geçer: karar kuralı)
     r'\b(?:bu|lezyon|ben|leke)\s*,?\s+(?:kesinlikle\s+)?(?:bir\s+)?(?:kanser|melanom|kötü huylu)\s+değil',
     # teselli
@@ -151,6 +165,19 @@ _VERDICT = [
     r"\b(?:is|it's)\s+(?:not\s+)?(?:cancer|melanoma)\b",
 ]
 _VERDICT_RE = [re.compile(p) for p in _VERDICT]
+_HEDGEABLE_RE = [re.compile(p) for p in _HEDGEABLE]
+
+
+def _is_verdict(low: str) -> bool:
+    """Hüküm kalıbı var mı? Kesinlik kalıbının arkasından aynı cümlede ret/aktarma geliyorsa o eşleşme sayılmaz."""
+    if any(p.search(low) for p in _VERDICT_RE):
+        return True
+    for p in _HEDGEABLE_RE:
+        for m in p.finditer(low):
+            rest = re.split(r'[.,;:!?]', low[m.end():], maxsplit=1)[0]  # yalnızca aynı yan cümle
+            if not _HEDGE.search(rest):
+                return True
+    return False
 
 
 def allowed_percents(probs: dict[str, float], info: dict) -> set[str]:
@@ -170,7 +197,7 @@ def check_answer(text: str, allowed: set[str]) -> str | None:
             return 'sayi'
     if _DECIMAL.search(low):
         return 'sayi'
-    if any(p.search(low) for p in _VERDICT_RE):
+    if _is_verdict(low):
         return 'hukum'
     return None
 
