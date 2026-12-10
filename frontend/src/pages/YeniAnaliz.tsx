@@ -14,6 +14,7 @@ import { addRecord, patientKey, updateRecord, type RecordEntry } from '../record
 import { downscale } from '../records/images';
 import { recordNo } from '../records/useRecords';
 import { useReport } from '../report/generate';
+import { loadSample, type Sample } from '../samples';
 import { useSettings } from '../settings';
 import s from './analiz/Analiz.module.css';
 import { EMPTY_ABCDE, useFilePickers, type Abcde, type Status } from './analiz/helpers';
@@ -27,6 +28,7 @@ export default function YeniAnaliz() {
   const [file, setFile] = useState<File | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [sample, setSample] = useState<Sample | null>(null); // analiz edilen görüntü hazır örnekse (gerçek tanı satırı için)
   const [mode, setMode] = useState<Mode>(settings.default_mode);
   const [gradcamOn, setGradcamOn] = useState(settings.gradcam_on_start);
   // Sohbet (çipler + serbest soru). Yalnızca bu sayfa açıkken bellekte: yeni analizde ve sayfadan çıkınca silinir,
@@ -75,7 +77,7 @@ export default function YeniAnaliz() {
     }
   };
 
-  const onFile = (f: File) => {
+  const onFile = (f: File, from: Sample | null = null) => {
     // Tür ve boyut kontrolü önce tarayıcıda: hatalı dosya için sunucuya gitmeye gerek yok.
     try {
       checkUpload(f);
@@ -84,6 +86,7 @@ export default function YeniAnaliz() {
       return;
     }
     setFileError(null);
+    setSample(from); // kullanıcının kendi dosyası: null (gerçek tanı bilinmiyor)
     setFile(f);
     clearAnalysis();
     analyze(f);
@@ -99,10 +102,19 @@ export default function YeniAnaliz() {
     setSaveError(null);
   }
 
+  // Örnek: dosya public/ornekler'den indirilir, sonra kullanıcı yüklemesiyle AYNI akış (onFile -> /predict). Kayda
+  // otomatik girmez; Kaydet'e basılırsa kullanıcının yüklediği her dosya gibi kaydedilir.
+  const onSample = (x: Sample) => {
+    loadSample(x)
+      .then((f) => onFile(f, x))
+      .catch(() => setFileError('Örnek görüntü yüklenemedi. Sayfayı yenileyip tekrar deneyin.'));
+  };
+
   const reset = () => {
     requestId.current++;
     setStatus({ kind: 'bos' });
     setFile(null);
+    setSample(null);
     setFileError(null);
     clearAnalysis();
     setName(''); // ad analizden önce yazılabilir: yeni dosyada değil, yalnızca "Yeni analiz"de silinir
@@ -254,6 +266,8 @@ export default function YeniAnaliz() {
               opacity={settings.gradcam_opacity}
               showUncertain={settings.uncertain_warning}
               onFile={onFile}
+              onSample={onSample}
+              sample={sample}
               onOpenFile={pickers.openFile}
               onOpenCamera={pickers.openCamera}
               onRetry={() => file && analyze(file)}

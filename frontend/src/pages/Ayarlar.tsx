@@ -10,6 +10,7 @@ import { Icon } from '../components/Icon';
 import { Button, ModelWaiting, Panel, Segmented, Slider, Switch, Tag } from '../components/ui';
 import { useModelInfo } from '../api/useModelInfo';
 import { DOCTOR } from '../demo';
+import { deleteAllRecords } from '../records/db';
 import { useRecords } from '../records/useRecords';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from '../settings';
 import s from './ayarlar/Ayarlar.module.css';
@@ -23,6 +24,62 @@ function Row({ title, sub, children }: { title: string; sub?: ReactNode; childre
       </div>
       {children}
     </div>
+  );
+}
+
+/**
+ * Gizlilik > Hasta kayıtları: Yönet + Tümünü sil (sunum öncesi temizlik). Silme iki adımlı ve aynı satırda: ilk tık soruyu
+ * açıklama satırına yazar, ikinci "Sil" bütün kayıtları kalıcı olarak siler. Yeni satır açılmadı: kart uzarsa ızgara
+ * 1440x900'de kaydırma çubuğu çıkarırdı.
+ */
+function RecordsRow({ count, onManage }: { count: number; onManage: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const removeAll = async () => {
+    setBusy(true);
+    try {
+      const n = await deleteAllRecords();
+      setMessage(`${n} kayıt silindi.`);
+    } catch {
+      setMessage('Kayıtlar silinemedi. Tarayıcı depolaması kapalı olabilir.');
+    } finally {
+      setBusy(false);
+      setConfirming(false);
+    }
+  };
+  if (confirming)
+    return (
+      <Row title="Hasta kayıtları" sub={<span className={s.danger}>{count} kayıt silinsin mi? Geri alınamaz.</span>}>
+        <span className={s.rowButtons}>
+          <Button onClick={removeAll} disabled={busy}>
+            Sil
+          </Button>
+          <Button variant="acik" onClick={() => setConfirming(false)} disabled={busy}>
+            Vazgeç
+          </Button>
+        </span>
+      </Row>
+    );
+  return (
+    <Row title="Hasta kayıtları" sub={message ?? `${count} kayıt, yalnızca bu tarayıcıda.`}>
+      <span className={s.rowButtons}>
+        <button type="button" className={s.linkButton} onClick={onManage}>
+          Yönet
+        </button>
+        <button
+          type="button"
+          className={s.linkButton}
+          onClick={() => {
+            setMessage(null);
+            setConfirming(true);
+          }}
+          disabled={count === 0}
+        >
+          Tümünü sil
+        </button>
+      </span>
+    </Row>
   );
 }
 
@@ -167,11 +224,7 @@ export default function Ayarlar() {
             </Panel>
           </div>
           <Panel title="Gizlilik" className={s.card}>
-            <Row title="Hasta kayıtları" sub={`${records.length} kayıt, yalnızca bu tarayıcıda.`}>
-              <button type="button" className={s.linkButton} onClick={() => navigate('/kayitlar')}>
-                Yönet
-              </button>
-            </Row>
+            <RecordsRow count={records.length} onManage={() => navigate('/kayitlar')} />
             <Row title="Görüntüler" sub="Kaydedilmeden önce EXIF (konum, cihaz) silinir." />
             <Row title="Asistan sohbeti" sub="Saklanmaz: kayda, JSON'a ve PDF'e girmez." />
             <Row title="Gerçek hasta verisi" sub="Demo: gerçek hasta görüntüsü ve adı girmeyin." />

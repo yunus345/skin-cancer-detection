@@ -116,3 +116,37 @@
   line-height: 1.45;
   color: var(--metin-2);
 }
+
+/* Kayıt silme (2026-12-10): satırdaki küçük "Sil" soruyu açar; soru aynı satırda, iki buton */
+.deleteButton {
+  padding: 2px 0;
+  font-size: 12px;
+  color: var(--metin-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.deleteButton:hover {
+  color: var(--uyari-metin);
+}
+.confirmRow td {
+  background: var(--uyari-zemin);
+}
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 500;
+  color: var(--uyari-metin);
+  text-align: left;
+}
+.confirmButtons {
+  display: flex;
+  gap: 6px;
+}
+.confirmButtons button {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}

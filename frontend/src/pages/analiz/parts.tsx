@@ -9,6 +9,7 @@ import { MAX_QUESTION, type Message } from '../../chat';
 import { Icon } from '../../components/Icon';
 import { LesionImage } from '../../components/LesionImage';
 import { Button, Chip, IconButton, ModelBadge, Panel, RiskDot, Segmented, Tag } from '../../components/ui';
+import { SAMPLE_SOURCE, SAMPLES, sampleUrl, type Sample } from '../../samples';
 import s from './Analiz.module.css';
 import { formatDate, type Abcde, type Status } from './helpers';
 
@@ -101,11 +102,12 @@ export function PatientCard({ status, onNew, save }: {
 
 /* ---------------- Görüntü alanı ---------------- */
 
-function Dropzone({ fileError, onFile, onOpenFile, onOpenCamera }: {
+function Dropzone({ fileError, onFile, onOpenFile, onOpenCamera, onSample }: {
   fileError: string | null;
   onFile: (f: File) => void;
   onOpenFile: () => void;
   onOpenCamera: () => void;
+  onSample: (s: Sample) => void;
 }) {
   const [over, setOver] = useState(false);
   const drop = (e: DragEvent) => {
@@ -134,6 +136,19 @@ function Dropzone({ fileError, onFile, onOpenFile, onOpenCamera }: {
         <Button variant="acik" onClick={onOpenCamera}>
           Kameradan çek
         </Button>
+      </div>
+      {/* Örnekler: elinde dermoskopi görüntüsü olmayan kullanıcı ve sunum için. Etiket sınıfı söylemez ("Örnek 3"):
+          gerçek tanı ancak analizden sonra görünür. */}
+      <div className={s.samples}>
+        <div className={s.sampleThumbs}>
+          <span className={s.samplesTitle}>ya da örnekle deneyin</span>
+          {SAMPLES.map((x, i) => (
+            <button key={x.file} type="button" className={s.sampleThumb} aria-label={`Örnek ${i + 1}`} title={`Örnek ${i + 1}`} onClick={() => onSample(x)}>
+              <img src={sampleUrl(x)} alt="" />
+            </button>
+          ))}
+        </div>
+        <p className={s.samplesSource}>{SAMPLE_SOURCE}</p>
       </div>
       {fileError && (
         <p className={s.fileError} role="alert">
@@ -240,42 +255,51 @@ export function ImageArea(props: {
   onOpenFile: () => void;
   onOpenCamera: () => void;
   onRetry: () => void;
+  onSample: (s: Sample) => void;
+  /** Analiz edilen görüntü bir örnekse: gerçek tanı satırı ve kaynak notu gösterilir. */
+  sample: Sample | null;
 }) {
-  const { status, photoUrl, mode, info } = props;
+  const { status, photoUrl, mode, info, sample } = props;
   const result = status.kind === 'sonuc' ? status.result : null;
   // api.md: seçili modun karar sınıfına ait Grad-CAM gösterilir.
   const heatmap = result?.gradcam.find((g) => g.modes.includes(mode));
 
   let box: ReactNode;
   if (status.kind === 'bos') {
-    box = <Dropzone fileError={props.fileError} onFile={props.onFile} onOpenFile={props.onOpenFile} onOpenCamera={props.onOpenCamera} />;
+    box = (
+      <Dropzone fileError={props.fileError} onFile={props.onFile} onOpenFile={props.onOpenFile} onOpenCamera={props.onOpenCamera} onSample={props.onSample} />
+    );
   } else {
     box = (
-      <div className={s.photoBox}>
-        {photoUrl && (
-          <LesionImage src={photoUrl} heatmap={result && props.gradcamOn ? heatmap?.image : null} opacity={props.opacity} dim={status.kind !== 'sonuc'} />
-        )}
-        {result && props.gradcamOn && heatmap && (
-          <span className={s.heatmapLabel}>
-            <Tag tone="koyu">Grad-CAM: {className(heatmap.class, info).toLocaleLowerCase('tr')} için</Tag>
-          </span>
-        )}
-        {status.kind === 'yukleniyor' && (
-          <div className={s.statusBox} role="status">
-            <p className={s.statusTitle}>Analiz ediliyor…</p>
-            <p className={s.statusText}>Model olasılıkları ve Grad-CAM haritası hesaplanıyor.</p>
-          </div>
-        )}
-        {status.kind === 'hata' && (
-          <div className={s.statusBox} role="alert">
-            <span className={s.statusIcon}>
-              <Icon name="scan" size={20} />
+      <div className={s.photoColumn}>
+        <div className={s.photoBox}>
+          {photoUrl && (
+            <LesionImage src={photoUrl} heatmap={result && props.gradcamOn ? heatmap?.image : null} opacity={props.opacity} dim={status.kind !== 'sonuc'} />
+          )}
+          {result && props.gradcamOn && heatmap && (
+            <span className={s.heatmapLabel}>
+              <Tag tone="koyu">Grad-CAM: {className(heatmap.class, info).toLocaleLowerCase('tr')} için</Tag>
             </span>
-            <p className={s.statusTitle}>Analiz yapılamadı</p>
-            <p className={s.statusText}>{status.message}</p>
-            <RetryButton until={status.retryUntil} onRetry={props.onRetry} />
-          </div>
-        )}
+          )}
+          {sample && <span className={s.sourceLabel}>{SAMPLE_SOURCE}</span>}
+          {status.kind === 'yukleniyor' && (
+            <div className={s.statusBox} role="status">
+              <p className={s.statusTitle}>Analiz ediliyor…</p>
+              <p className={s.statusText}>Model olasılıkları ve Grad-CAM haritası hesaplanıyor.</p>
+            </div>
+          )}
+          {status.kind === 'hata' && (
+            <div className={s.statusBox} role="alert">
+              <span className={s.statusIcon}>
+                <Icon name="scan" size={20} />
+              </span>
+              <p className={s.statusTitle}>Analiz yapılamadı</p>
+              <p className={s.statusText}>{status.message}</p>
+              <RetryButton until={status.retryUntil} onRetry={props.onRetry} />
+            </div>
+          )}
+        </div>
+        {sample && result && <TruthLine truth={sample.truth} decision={result.modes[mode].decision} info={info} />}
       </div>
     );
   }
@@ -300,12 +324,37 @@ export function ImageArea(props: {
       <div className={s.imageRow}>
         {box}
         {result ? (
-          <ClassCard result={result} mode={mode} info={info} showUncertain={props.showUncertain} gradcamOn={props.gradcamOn} onGradcam={props.onGradcam} />
+          <ClassCard
+            result={result}
+            mode={mode}
+            info={info}
+            showUncertain={props.showUncertain}
+            gradcamOn={props.gradcamOn}
+            onGradcam={props.onGradcam}
+          />
         ) : (
           <HowItWorks />
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * Örnek analizde sonucun (fotoğraf + Grad-CAM) altında: HAM10000 etiketi ve seçili modun kararıyla karşılaştırma. Mod
+ * değişince karşılaştırma da değişir (ornek-4: Normal'de "farklı", Tarama'da "aynı"). Kayda girmez: kayıt yalnızca modelin
+ * sonucunu saklar. Sınıf kartının içine değil fotoğrafın altına: fotoğraf karttan kısa, orada boş yer var; kartta iki satır
+ * daha 1440x900'de sayfayı 922 px'e uzatıyordu.
+ */
+function TruthLine({ truth, decision, info }: { truth: ClassCode; decision: ClassCode; info: ModelResponse }) {
+  const same = truth === decision;
+  return (
+    <div className={s.truth} role="note">
+      <p>
+        Gerçek tanı (HAM10000 etiketi): <b>{className(truth, info)}</b>
+      </p>
+      <Tag tone={same ? 'vurgu' : 'uyari'}>{same ? 'Karar aynı' : 'Karar farklı'}</Tag>
+    </div>
   );
 }
 
@@ -319,6 +368,16 @@ export function MetricCards({ result, mode, info }: { result: PredictResponse | 
   const t = info.thresholds.screening_mel;
   const risk = result?.modes[mode].risk;
   const mel = result?.probabilities.mel;
+  // Eşik yalnızca Tarama modunun kuralı. Normal modda karar melanom değilken "Eşik aşıldı" demek, kararın melanom olduğunu
+  // ima ediyordu (yanıltıcı, 2026-12-10): orada bunun yerine diğer modun sonucu söylenir.
+  const melTag =
+    !result || mel === undefined ? null : mel < t ? (
+      <Tag>Eşiğin altında</Tag>
+    ) : mode === 'normal' && result.modes.normal.decision !== 'mel' && result.modes.tarama.decision === 'mel' ? (
+      <Tag tone="uyari">Tarama modunda karar melanom olur</Tag>
+    ) : (
+      <Tag tone="uyari">Eşik {percent(t)} aşıldı</Tag>
+    );
   return (
     <div className={s.metrics}>
       <section className={s.metric}>
@@ -335,8 +394,7 @@ export function MetricCards({ result, mode, info }: { result: PredictResponse | 
       </section>
       <section className={s.metric}>
         <div className={s.metricHead}>
-          Melanom olasılığı{' '}
-          {mel !== undefined && (mel >= t ? <Tag tone="uyari">Eşik {percent(t)} aşıldı</Tag> : <Tag>Eşiğin altında</Tag>)}
+          Melanom olasılığı {melTag}
         </div>
         <p className={`${s.metricValue} ${mel === undefined ? s.empty : ''}`}>{mel === undefined ? '—' : percent(mel)}</p>
         <div className={s.bar} aria-hidden>

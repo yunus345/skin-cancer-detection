@@ -21,7 +21,7 @@
 | C3: Daha güçlü ön eğitim | **Atlandı** |
 | C4: Final v2 kararı | ✅ Bitti (seçenek B: 5 fold ensemble) |
 | C5: Tek ölçüm ve karşılaştırma | ✅ Bitti: **v1 kalıyor** (commit c9eee16) |
-| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`), W4 frontend mock API ile ✅ (`feature/web`, 2026-11-30); W3 backend ✅ (W3a-e, 2026-12-01); W5 dar kapsam ✅ (Docker + geçici tünel, canlıya alınmadı, 2026-12-02); `main`'e birleşti, `web-v1` ✅; W6 (LLM, RAG yok) ✅ canlı test geçti, `web-v1.1` (2026-12-09); sırada R, en son isteğe bağlı RAG (W7) |
+| W: Web uygulaması | W0 ✅, W1 ✅ (`docs/api.md`), W4 frontend mock API ile ✅ (`feature/web`, 2026-11-30); W3 backend ✅ (W3a-e, 2026-12-01); W5 dar kapsam ✅ (Docker + geçici tünel, canlıya alınmadı, 2026-12-02); `main`'e birleşti, `web-v1` ✅; W6 (LLM, RAG yok) ✅ canlı test geçti, `web-v1.1` (2026-12-09); W8 sunum hazırlığı ✅ (`feature/demo`, 2026-12-10, main'e birleşmeyi bekliyor); sırada R, en son isteğe bağlı RAG (W7) |
 | R: Rapor | **Sırada** (en son iş) |
 
 ---
@@ -215,6 +215,17 @@ Sıra (2026-12-02, kullanıcı kararı): **W6 (RAG'siz) → R (rapor) → isteğ
 - [x] W6b serbest metin kutusu açıldı (gizlilik uyarısı altında; sohbet saklanmaz: kayıt/JSON/PDF dışı). vitest 37, e2e 5/5.
 - [x] Canlı test (2026-12-09): 10 sorunun her biri en az bir kez geçti, gerçek hüküm yok; yanlış alarmlar (reddeden
   cümleler) gerçek metinle birim testinde. `feature/chat` → `main`, etiket `web-v1.1`.
+
+## W8. Sunum hazırlığı (`feature/demo`, 2026-12-10, kullanıcı isteği)
+- [x] Kayıt silme: Hasta Kayıtları'nda her kayda satır içi onaylı "Sil" (son kaydı silinen hasta listeden düşer),
+  Ayarlar > Gizlilik'te onaylı "Tümünü sil" (sayaç sıfırlanır). Testler: `frontend/src/records/db.test.ts`
+  (fake-indexeddb), e2e `ornek` senaryosu.
+- [x] Örnek görüntüler (IDEAS.md'den): iç test setinden 4 görüntü, `/api/predict` akışı, "Gerçek tanı (HAM10000
+  etiketi)" satırı, kaynak notu, otomatik kayıt yok. Beklenen sonuçlar `frontend/src/samples.ts`, e2e doğruluyor.
+- [x] Grad-CAM: mock haritası soluk tasarım renkleriyle çiziliyordu (harita gibi görünmüyordu), sunucuyla aynı jet
+  kodlamasına geçti; e2e haritanın ekranda çizildiğini pikselden doğruluyor.
+- [x] Melanom kartı: Normal modda karar melanom değilken "Tarama modunda karar melanom olur" (eskiden "Eşik %28 aşıldı").
+- [ ] `feature/demo` → `main` (kullanıcı onayıyla).
 
 ## W7. RAG (isteğe bağlı, R bittikten sonra)
 - [ ] RAG ile 3–5 ilgili paragraf bulunur; LLM'e kurallar + sonuç + paragraflar + soru gider; cevap kaynaklarıyla döner.

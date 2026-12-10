@@ -87,6 +87,11 @@
 .cellMetrics .metric {
   justify-content: space-between; /* kart satır boyuna uzarsa fazlalık öğeler arasında paylaşılır, tek büyük boşluk olmaz */
 }
+/* İki satırlık başlık yeri (2026-12-10): Normal modda melanom kartının etiketi uzun ("Tarama modunda karar melanom olur")
+   ve alt satıra iner; iki kartın başlığı aynı boyda olsun ki büyük sayılar (Orta / %37) aynı hizada kalsın. */
+.cellMetrics .metricHead {
+  min-height: 52px;
+}
 /* Asistan: hücre satır 1-2'yi kaplar; panel hücreyi tam doldurur (inset 0). Panel akışta olsaydı uzun sohbet satırları
    büyütürdü; mutlak konumla yüksekliği satırlardan gelir, mesajlar içeride kayar. */
 .cellAssistant {
@@ -207,8 +212,18 @@
   position: relative;
   overflow: hidden;
 }
-.photoBox {
+/* Fotoğraf + (örnekte) gerçek tanı satırı bir sütunda; sütun satırda dikeyde ortalı, fotoğraf oranını korur */
+.photoColumn,
+.imageRow > .photoBox {
   align-self: center; /* oranını korusun; basık fotoğraf satırda dikeyde ortalı (DESIGN.md "Figma'dan farklar") */
+}
+.photoColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.photoBox {
   background: var(--kart);
   border: 1px solid var(--foto-cerceve);
 }
@@ -224,13 +239,90 @@
   top: 10px;
   left: 10px;
 }
+/* Örnek görüntünün kaynak notu (2026-12-10): fotoğrafın sol altında, düzeni büyütmesin diye üstte duran küçük etiket */
+.sourceLabel {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  padding: 2px 6px;
+  background: rgba(20, 20, 20, 0.6);
+  font-size: 10.5px;
+  color: var(--beyaz);
+}
+
+/* Örnek görüntüler (yükleme alanında) */
+.samples {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.samplesTitle,
+.samplesSource {
+  font-size: 11.5px;
+  color: var(--metin-3);
+}
+.sampleThumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.samplesTitle {
+  margin-right: 4px;
+}
+/* Dar ekranda (sınıf kartı 260 px olduğunda yükleme alanı ~270 px): etiket kendi satırında, dört küçük resim tek satırda;
+   yükleme ikonu gizli (alan zaten "Fotoğrafı buraya sürükleyin" diyor). */
+@media (max-width: 1360px) {
+  .samplesTitle {
+    flex-basis: 100%;
+    margin-right: 0;
+  }
+  .dropzone .dropIcon {
+    display: none; /* .dropzone ile: aşağıdaki temel .dropIcon kuralı sırada sonra geldiği için onu ezsin */
+  }
+}
+.sampleThumb {
+  width: 48px;
+  height: 36px; /* HAM10000 oranı 4:3 */
+  padding: 0;
+  border: 1px solid var(--foto-cerceve);
+  cursor: pointer;
+}
+.sampleThumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sampleThumb:hover,
+.sampleThumb:focus-visible {
+  outline: 2px solid var(--metin);
+  outline-offset: 1px;
+}
+
+/* Gerçek tanı satırı (örnek analizde sonuç kartının altında) */
+.truth {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--beyaz);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.truth b {
+  font-weight: 600;
+}
 
 .dropzone {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--bosluk);
+  gap: 12px; /* 16'dan: örnek görüntüler eklenince (2026-12-10) satır 1440x900'e sığsın */
   padding: var(--ic);
   background: rgba(255, 255, 255, 0.6);
   border: 1.5px dashed var(--kesikli-cerceve);
@@ -245,8 +337,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 64px;
-  height: 64px;
+  width: 52px; /* 64'ten: örnek görüntülere yer (2026-12-10) */
+  height: 52px;
   background: var(--metin);
 }
 .dropTitle {
@@ -429,6 +521,7 @@
   display: flex;
   align-items: center;
   min-height: 24px; /* etiket (sonuçta) gelince boy değişmesin */
+  align-content: flex-start;
   gap: 8px;
   flex-wrap: wrap;
   font-size: 14px;
