@@ -1,6 +1,6 @@
 # Proje Durumu
 
-Son güncelleme: 2026-12-10. Ayrıntılı plan: [ROADMAP.md](ROADMAP.md). Denetim raporu (2026-10-26, üzerine
+Son güncelleme: 2026-12-12. Ayrıntılı plan: [ROADMAP.md](ROADMAP.md). Denetim raporu (2026-10-26, üzerine
 yazılmaz): [docs/AUDIT_2026-10-26.md](docs/AUDIT_2026-10-26.md). Deney geçmişi: [EXPERIMENTS.md](EXPERIMENTS.md).
 
 ## Nerede kaldık
@@ -107,11 +107,14 @@ ROADMAP sürüm 2 (2026-11-19): A → C → W (web uygulaması) → R (rapor). A
   `main`'e birleşti, etiket `web-v1.1`.
 - [x] W8 sunum hazırlığı, `feature/demo` (2026-12-10): kayıt silme (tek kayıt + tümü, onaylı), 4 örnek görüntü (iç test,
   gerçek tanı satırı), Grad-CAM mock haritası düzeldi (e2e pikselden kontrol), Normal modda melanom etiketi. vitest 45,
-  pytest 185, e2e 6/6. Sunum görselleri `sunum_gorselleri/` (git'te değil). **`main`'e birleşme kullanıcı onayını bekliyor.**
+  pytest 185, e2e 6/6. Sunum görselleri `sunum_gorselleri/` (git'te değil). `main`'e birleşti (2026-12-12); birleştirme sonrası
+  testler yeniden geçti.
 
 ## Sıradaki tek adım
 
-**`feature/demo` → `main` onayı** (kullanıcı). Sonra **R (rapor): outline.** Önce yalnızca bölüm başlıkları ve her bölümde hangi sayının hangi dosyadan geleceği (yeni ölçüm
+**Sunum ve rapor düzeltmeleri** (repo dışında, `sunum_gorselleri/`; 2026-12-12 doğruluk kontrolü): önce iki kritik
+madde: iç testin erken kararlarda (9-13 Ekim) kullanıldığını yazmak (denetim K1) ve Slayt 19'daki mock ekran
+görüntüsünü gerçeğiyle değiştirmek. Sonra **R (rapor): outline.** Önce yalnızca bölüm başlıkları ve her bölümde hangi sayının hangi dosyadan geleceği (yeni ölçüm
 yok). Ayrıntı: ROADMAP "Aşama R". Fikirler: `IDEAS.md`.
 
 Not (canlı test, anahtar): `read -s` ile yapıştırılan anahtarın başına görünmez kaçış karakteri girebiliyor; Google
