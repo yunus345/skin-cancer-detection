@@ -213,6 +213,12 @@ ve hazır olunca kendiliğinden açılır. İki yol var:
 Docker Mac'te bir Linux sanal makinesinde çalışır ve MPS'i kullanamaz: her yerde çalışır ama CPU hızındadır.
 (Ölçüm 2026-12-01, M serisi Mac, 600×450 görüntü, tahmin + bir Grad-CAM.)
 
+**Örnek görüntüler.** Yükleme alanındaki 4 örnek (`frontend/public/ornekler/ornek-1..4.jpg`) HAM10000 **iç test**
+setinden (eğitimde ve eşik seçiminde görülmedi). Dosya adı sınıfı söylemez; gerçek tanı analizden sonra sonucun altında
+görünür. Örnek analiz kendiliğinden kayda girmez. Seçim ve beklenen sonuçlar: `frontend/src/samples.ts`. Kaynak: HAM10000
+(Tschandl, Rosendahl, Kittler, 2018, https://arxiv.org/abs/1803.10417), (c) ViDIR Group, Department of Dermatology,
+Medical University of Vienna. Lisans: Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0).
+
 ### 1. Docker'sız
 
 Gerekenler: Python 3.13 (test edilen sürüm), Node.js 22+ (arayüzü bir kez derlemek için), git.
@@ -358,7 +364,8 @@ pytest tests/server               # kurallar, parity (val: JPEG/PNG/RGBA/EXIF), 
 python -m server.llm_check       # Gemini teşhisi: anahtar biçimi, açık modeller, seçili model (değer yazdırılmaz)
 pytest -m live tests/server/test_chat_live.py -s   # gerçek LLM ile asistan (anahtar gerekir, ~1 dk)
 cd frontend && npm test           # aynı kural vakaları (tests/server/rule_cases.json) frontend'de
-bash tests/e2e/run.sh             # tarayıcıda uçtan uca: analiz, sayfa yenileme, 429, 503, açılış (Chrome gerekir)
+bash tests/e2e/run.sh             # tarayıcıda uçtan uca: analiz (Grad-CAM pikselleri), yenileme, 429, 503, açılış,
+                                  # örnekler + kayıt silme (Chrome gerekir)
 ```
 
 ## Dizin yapısı

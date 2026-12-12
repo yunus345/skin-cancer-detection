@@ -180,3 +180,23 @@
   font-size: 13px;
   font-weight: 500;
 }
+.linkButton:disabled {
+  color: var(--metin-3);
+  cursor: default;
+}
+
+/* Gizlilik > Hasta kayıtları: Yönet + Tümünü sil; onayda Sil + Vazgeç (2026-12-10) */
+.rowButtons {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+.rowButtons > button:not(.linkButton) {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.danger {
+  color: var(--uyari-metin);
+  font-weight: 500;
+}

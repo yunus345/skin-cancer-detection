@@ -26,3 +26,5 @@ baselines/*/*/*.pt
 # Claude Code
 .claude/
 
+# Sunum ekran görüntüleri (yerelde kalır)
+sunum_gorselleri/

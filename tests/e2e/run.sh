@@ -35,6 +35,7 @@ run spa    8102 200
 run 429    8103 200 DERMA_RATE_LIMIT=2
 run 503    8104 503 DERMA_MODEL_DIR=/yok
 run acilis 8105 503   # 503 görünür görünmez (model daha yüklenirken) tarayıcı açılır
+run ornek  8106 200 DERMA_RATE_LIMIT=20  # 4 örnek + 3 kayıt = 7 analiz (varsayılan sınır dakikada 10)
 
 echo "ekran görüntüleri ve sunucu logları: $OUT"
 [ "$FAILED" = 0 ] && echo "HEPSİ GEÇTİ" || { echo "BAŞARISIZ senaryo var"; exit 1; }

@@ -84,6 +84,36 @@ export async function updateRecord(id: string, patch: Partial<Pick<RecordEntry, 
   window.dispatchEvent(new Event(CHANGED_EVENT));
 }
 
+/**
+ * Tek kaydı kalıcı olarak siler (geri alma yok; onay arayüzde). Numara sayacı geri sayılmaz: silinen "#0003"ün numarası
+ * başka bir kayda verilmez, PDF'i ya da dışa aktarılmış kopyası olan kayıtla karışmaz.
+ * Hasta ayrıca silinmez: hasta listesi kayıtlardan türetilir (patients.ts), son kaydı giden hasta listeden kendiliğinden düşer.
+ */
+export async function deleteRecord(id: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction('records', 'readwrite');
+  tx.objectStore('records').delete(id);
+  await done(tx);
+  window.dispatchEvent(new Event(CHANGED_EVENT));
+}
+
+/**
+ * Bütün kayıtları siler (Ayarlar > Gizlilik, sunum öncesi temizlik). Sayaç da sıfırlanır: bir sonraki kayıt yine #0001.
+ * Burada sıfırlamak güvenli, çünkü bu tarayıcıda numarası çakışabilecek kayıt kalmıyor; içe aktarılan kayıtlar zaten
+ * sayaçtan yeni numara alır (importRecords). Kaç kaydın silindiğini döndürür.
+ */
+export async function deleteAllRecords(): Promise<number> {
+  const db = await openDb();
+  const tx = db.transaction(['records', 'meta'], 'readwrite');
+  const store = tx.objectStore('records');
+  const count = store.count();
+  store.clear();
+  tx.objectStore('meta').delete('counter');
+  await done(tx);
+  window.dispatchEvent(new Event(CHANGED_EVENT));
+  return count.result;
+}
+
 /** Bütün kayıtlar, en yeni önce. Demo ölçeğinde (yüzlerce kayıt) hepsini okumak sorun değil. */
 export async function listRecords(): Promise<RecordEntry[]> {
   const db = await openDb();

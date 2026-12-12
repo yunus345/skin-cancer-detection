@@ -21,6 +21,16 @@ export function groupPatients(records: RecordEntry[]): Patient[] {
 }
 
 /**
+ * Kayıt silinince ekranda hangi kayıt seçili kalsın: silinen kayıt seçili değilse seçim değişmez (`current`). Seçiliyse
+ * aynı hastanın kalan en yeni kaydı; hastanın son kaydıysa null (hasta listeden düştü, sayfa varsayılan seçime döner).
+ */
+export function selectionAfterDelete(records: RecordEntry[], deleted: RecordEntry, current: string | null): string | null {
+  if (current !== null && current !== deleted.id) return current;
+  const rest = groupPatients(records.filter((r) => r.id !== deleted.id)).find((p) => p.key === deleted.patient_key);
+  return rest ? rest.latest.id : null;
+}
+
+/**
  * Gösterim için ad: her kelimenin ilk harfi büyük, gerisi küçük, TÜRKÇE kurala göre ("ilker" → "İlker", "IŞIK" → "Işık").
  * toUpperCase() kullanılsaydı "i" → "I" olurdu. Kayıtta hekimin yazdığı hal değişmeden durur; yalnızca gösterim.
  */

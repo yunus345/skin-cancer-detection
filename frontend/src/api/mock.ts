@@ -26,6 +26,15 @@ const SCENARIOS: Scenario[] = [
   { akiec: 0.62, bcc: 0.09, bkl: 0.21, df: 0.01, mel: 0.04, nv: 0.025, vasc: 0.005 }, // akiec: Orta
 ];
 
+// Örnek görüntüler (src/samples.ts): mock da final_v1'in bu görüntülerde ÖLÇÜLEN olasılıklarını döndürür (2026-12-10,
+// /api/predict). Uydurma senaryo dönseydi "Gerçek tanı: Melanom" satırı uydurma bir "nevüs" sonucunun yanında dururdu.
+const SAMPLE_PROBS: Record<string, Scenario> = {
+  'ornek-1.jpg': { akiec: 0.0048, bcc: 0.0044, bkl: 0.0054, df: 0.0036, mel: 0.006, nv: 0.9732, vasc: 0.0026 },
+  'ornek-2.jpg': { akiec: 0.963, bcc: 0.0039, bkl: 0.0051, df: 0.0042, mel: 0.0095, nv: 0.0088, vasc: 0.0056 },
+  'ornek-3.jpg': { akiec: 0.0079, bcc: 0.0038, bkl: 0.0049, df: 0.0059, mel: 0.9645, nv: 0.0077, vasc: 0.0053 },
+  'ornek-4.jpg': { akiec: 0.0202, bcc: 0.0197, bkl: 0.0058, df: 0.0113, mel: 0.3736, nv: 0.5492, vasc: 0.0202 },
+};
+
 let next = 0;
 
 /** Adres çubuğunda ?senaryo=1..4 belirli bir senaryoyu, ?senaryo=503 / 413 / 415 bir hatayı zorlar. */
@@ -40,9 +49,24 @@ function forcedAssistant(): string | null {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Mock Grad-CAM: lezyon gibi davranan düz, yarı saydam bir leke (gerçek harita backend'den gelecek). */
+// Sunucunun haritasıyla aynı kodlama (server/service.py heatmap_png): renk = jet(değer), alfa = değer. Merkezde değer 1
+// (koyu kırmızı, opak), kenarda 0 (lacivert, saydam). [offset, renk, alfa]: offset = 1 - değer.
+// Eskiden tasarım renkleriyle (soluk kırmızı/sarı/yeşil) çiziliyordu: fotoğrafa renk filtresi gibi biniyor, ısı haritası
+// gibi görünmüyordu ("Grad-CAM seçili ama harita yok" şikâyeti, 2026-12-10).
+const JET_STOPS: [number, string, number][] = [
+  [0, '#800000', 1],
+  [0.125, '#ff2200', 0.875],
+  [0.375, '#ebff14', 0.625],
+  [0.5, '#7bff7b', 0.5],
+  [0.625, '#14ffe3', 0.375],
+  [0.875, '#0000ff', 0.125],
+  [1, '#000080', 0],
+];
+
+/** Mock Grad-CAM: tek bir sıcak bölge (gerçek harita backend'den gelir). */
 function placeholderHeatmap(cx: number, cy: number): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450"><defs><radialGradient id="g" cx="${cx}" cy="${cy}" r="0.45"><stop offset="0" stop-color="#d0584f" stop-opacity="0.95"/><stop offset="0.45" stop-color="#d4ae5c" stop-opacity="0.7"/><stop offset="1" stop-color="#8fa876" stop-opacity="0"/></radialGradient></defs><rect width="600" height="450" fill="url(#g)"/></svg>`;
+  const stops = JET_STOPS.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450"><defs><radialGradient id="g" cx="${cx}" cy="${cy}" r="0.3">${stops}</radialGradient></defs><rect width="600" height="450" fill="url(#g)"/></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
@@ -89,6 +113,7 @@ export const mockClient: ApiClient = {
     if (forced === '503') throw new ApiError('model_hazir_degil', 'Model şu anda hazır değil.', 503);
     if (forced === '413') throw new ApiError('dosya_boyutu', 'Bu dosya yüklenemedi: en fazla 10 MB.', 413);
     if (forced === '415') throw new ApiError('dosya_turu', 'Bu dosya yüklenemedi: yalnızca JPG veya PNG.', 415);
+    if (SAMPLE_PROBS[image.name]) return buildResponse(SAMPLE_PROBS[image.name]);
     const index = forced && /^[1-4]$/.test(forced) ? Number(forced) - 1 : next++ % SCENARIOS.length;
     return buildResponse(SCENARIOS[index]);
   },

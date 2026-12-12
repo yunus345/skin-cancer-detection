@@ -1,6 +1,6 @@
 # Proje Durumu
 
-Son güncelleme: 2026-12-09. Ayrıntılı plan: [ROADMAP.md](ROADMAP.md). Denetim raporu (2026-10-26, üzerine
+Son güncelleme: 2026-12-10. Ayrıntılı plan: [ROADMAP.md](ROADMAP.md). Denetim raporu (2026-10-26, üzerine
 yazılmaz): [docs/AUDIT_2026-10-26.md](docs/AUDIT_2026-10-26.md). Deney geçmişi: [EXPERIMENTS.md](EXPERIMENTS.md).
 
 ## Nerede kaldık
@@ -105,10 +105,13 @@ ROADMAP sürüm 2 (2026-11-19): A → C → W (web uygulaması) → R (rapor). A
   hüküm, tedavi önerisi ya da uydurma sayı yok. Başarısızlıkların hepsi korumanın yanlış alarmıydı ("kesinlikle iyi huylu
   olduğu söylenemez" gibi reddeden cümleler); gerçek metinlerle birim testine girdi. pytest 185, vitest 37, e2e 5/5.
   `main`'e birleşti, etiket `web-v1.1`.
+- [x] W8 sunum hazırlığı, `feature/demo` (2026-12-10): kayıt silme (tek kayıt + tümü, onaylı), 4 örnek görüntü (iç test,
+  gerçek tanı satırı), Grad-CAM mock haritası düzeldi (e2e pikselden kontrol), Normal modda melanom etiketi. vitest 45,
+  pytest 185, e2e 6/6. Sunum görselleri `sunum_gorselleri/` (git'te değil). **`main`'e birleşme kullanıcı onayını bekliyor.**
 
 ## Sıradaki tek adım
 
-**R (rapor): outline.** Önce yalnızca bölüm başlıkları ve her bölümde hangi sayının hangi dosyadan geleceği (yeni ölçüm
+**`feature/demo` → `main` onayı** (kullanıcı). Sonra **R (rapor): outline.** Önce yalnızca bölüm başlıkları ve her bölümde hangi sayının hangi dosyadan geleceği (yeni ölçüm
 yok). Ayrıntı: ROADMAP "Aşama R". Fikirler: `IDEAS.md`.
 
 Not (canlı test, anahtar): `read -s` ile yapıştırılan anahtarın başına görünmez kaçış karakteri girebiliyor; Google

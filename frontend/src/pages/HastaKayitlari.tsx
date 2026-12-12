@@ -9,8 +9,8 @@ import { AppShell } from '../components/AppShell';
 import { LesionImage } from '../components/LesionImage';
 import { Button, ListRow, ModelWaiting, Panel, RiskDot, Segmented, Tag } from '../components/ui';
 import { useModelInfo } from '../api/useModelInfo';
-import { type Abcde, type RecordEntry } from '../records/db';
-import { groupPatients, type Patient } from '../records/patients';
+import { deleteRecord, type Abcde, type RecordEntry } from '../records/db';
+import { groupPatients, selectionAfterDelete, type Patient } from '../records/patients';
 import { exportRecords, importFile } from '../records/transfer';
 import { recordNo, useBlobUrl, useRecords } from '../records/useRecords';
 import { useReport } from '../report/generate';
@@ -141,7 +141,7 @@ function RecordView({ list, patient, record, info, onSelect }: {
   patient: Patient;
   record: RecordEntry;
   info: ModelResponse;
-  onSelect: (id: string) => void;
+  onSelect: (id: string | null) => void;
 }) {
   const settings = useSettings();
   const [mode, setMode] = useState<Mode>(record.mode);
@@ -155,6 +155,26 @@ function RecordView({ list, patient, record, info, onSelect }: {
   const report = useReport();
   const [anonPdf, setAnonPdf] = useState(false);
   const makePdf = () => report.make(record, info, { anonymize: anonPdf, opacity: settings.gradcam_opacity });
+
+  // Silme iki adımlı: satırdaki "Sil" soruyu açar, ikinci "Sil" kalıcı olarak siler (geri alma yok). window.confirm yerine
+  // satır içinde: tasarımla uyumlu, hangi kaydın silineceği aynı satırda yazar.
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const remove = async (r: RecordEntry) => {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const next = selectionAfterDelete(patient.records, r, record.id); // önce hesapla: silince liste değişecek
+      await deleteRecord(r.id);
+      setConfirmId(null);
+      if (next !== record.id) onSelect(next);
+    } catch {
+      setDeleteError('Kayıt silinemedi. Tarayıcı depolaması kapalı olabilir.');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const image = (
     <section className={a.imageArea}>
@@ -220,11 +240,30 @@ function RecordView({ list, patient, record, info, onSelect }: {
               <th>Sonuç</th>
               <th>Risk</th>
               <th>Mod</th>
+              <th aria-label="İşlem" />
             </tr>
           </thead>
           <tbody>
             {patient.records.map((r) => {
               const d = r.result.modes[r.mode];
+              if (r.id === confirmId)
+                return (
+                  <tr key={r.id} className={s.confirmRow}>
+                    <td colSpan={5}>
+                      <div className={s.confirm} role="group" aria-label="Silme onayı">
+                        <span>Kayıt {recordNo(r.number)} kalıcı olarak silinsin mi?</span>
+                        <span className={s.confirmButtons}>
+                          <Button onClick={() => remove(r)} disabled={deleting}>
+                            Sil
+                          </Button>
+                          <Button variant="acik" onClick={() => setConfirmId(null)} disabled={deleting}>
+                            Vazgeç
+                          </Button>
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                );
               return (
                 <tr key={r.id} className={s.historyRow} aria-current={r.id === record.id} onClick={() => onSelect(r.id)}>
                   <td>{formatDate(new Date(r.created_at))}</td>
@@ -238,12 +277,30 @@ function RecordView({ list, patient, record, info, onSelect }: {
                     </span>
                   </td>
                   <td>{r.mode === 'normal' ? 'Normal' : 'Tarama'}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className={s.deleteButton}
+                      aria-label={`Kayıt ${recordNo(r.number)} sil`}
+                      onClick={(e) => {
+                        e.stopPropagation(); // satır tıklaması kaydı seçer; silme sorusu seçimi değiştirmesin
+                        setConfirmId(r.id);
+                      }}
+                    >
+                      Sil
+                    </button>
+                  </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
+      {deleteError && (
+        <p className={`${s.dataMessage} ${s.error}`} role="alert">
+          {deleteError}
+        </p>
+      )}
     </Panel>
   );
 
@@ -278,9 +335,11 @@ export default function HastaKayitlari() {
   const selectedRecord = records.find((r) => r.id === selectedId) ?? visible[0]?.latest ?? null;
   const selectedPatient = selectedRecord ? patients.find((p) => p.key === selectedRecord.patient_key)! : null;
 
-  const select = (id: string) => {
+  // null: seçimi bırak (silinen kayıt hastanın son kaydıydı); sayfa görünen ilk hastanın en yeni kaydına döner.
+  const select = (id: string | null) => {
     const next = new URLSearchParams(params);
-    next.set('kayit', id);
+    if (id) next.set('kayit', id);
+    else next.delete('kayit');
     setParams(next, { replace: true });
   };
 

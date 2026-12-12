@@ -108,7 +108,8 @@ Frontend bu belgeye göre yazılır. Figma'ya tekrar bakmak gerekmesin diye öl�
     (eşik çizgisi boşta da var). Boş ve sonuç durumunda kartlar aynı boyda. Risk: kuralın kısa hâli (uzunu PDF'te).
     Melanom: "Siyah çizgi: tarama eşiği (%28), kalibre edilmiş olasılık. Normal modda karar en yüksek olasılıktır;
     Tarama modunda %28 ve üstünde melanom kararı verilir." Kullanıcının metnindeki "%28 üstü", kuralla aynı olsun diye
-    "%28 ve üstünde" yazıldı (eşik ≥). Etiket satırı sabit 24 px: sonuçta etiket gelince boy değişmez.
+    "%28 ve üstünde" yazıldı (eşik ≥). Etiket satırı sabit 24 px: sonuçta etiket gelince boy değişmez. (2026-12-10'dan
+    beri ızgarada 52 px, iki satır: bkz. "Sunum hazırlığı".)
   - **Tarama notu sınıf kartında** ("Karar: Melanom" altında): "Eşik %28 aşıldı: inceleme önerilir; bu uyarıların %47'si
     yanlış alarm." Melanom kartında kalsaydı metni sabit olmazdı. "En olası: …" yazılmaz: hemen altındaki listede 01.
     Uzun not PDF raporda aynen duruyor.
@@ -146,6 +147,45 @@ Frontend bu belgeye göre yazılır. Figma'ya tekrar bakmak gerekmesin diye öl�
     Boşluk ölçümü: kart içinde içerik olmayan en büyük dikey aralık (dolgu ve kartın kendi aralığı düşülür). Kayan
     alanların içindeki boşluk (asistanın mesaj alanı, hasta listesi, kayıt geçmişi tablosu) bu ölçüme girmez; o alan
     içerik geldikçe dolar.
+- **Sunum hazırlığı (2026-12-10, kullanıcı isteği, `feature/demo`):**
+  - **Melanom kartı etiketi moda göre.** Normal modda karar melanom değilken eşik aşılmışsa etiket **"Tarama modunda karar
+    melanom olur"** (uyarı rengi). Eskiden "Eşik %28 aşıldı" yazıyordu: eşik yalnızca Tarama modunun kuralı, Normal'de bu
+    yazı kararın melanom olduğunu ima ediyordu. Tarama modunda (ve Normal'de karar zaten melanomsa) "Eşik %28 aşıldı",
+    eşiğin altında "Eşiğin altında": değişmedi. Uzun etiket alt satıra iner; Risk ve Melanom kartlarının başlık yeri
+    ızgarada 52 px (iki satır): iki kartın büyük sayıları ("Orta" / "%37") aynı hizada kalır (1440 ve 1920'de ölçüldü:
+    578/578, 590/590; 1280'de iki açıklama metni farklı sayıda satıra kırıldığı için 5 px fark, önceden de vardı).
+  - **Kayıt silme.** Hasta Kayıtları > kayıt geçmişi tablosunda her satırın sonunda küçük "Sil"; tıklanınca satır
+    "Kayıt #0003 kalıcı olarak silinsin mi? [Sil] [Vazgeç]" olur (uyarı zemini). `window.confirm` yerine satır içinde:
+    hangi kaydın silineceği aynı satırda yazar, tasarımla uyumlu, test edilebilir. Tablo kendi içinde kaydığı için düzen
+    büyümez. Silinen kayıt seçiliyse aynı hastanın kalan en yeni kaydı seçilir; hastanın son kaydıysa hasta listeden düşer
+    (hasta ayrı saklanmaz, kayıtlardan türetilir). Numara geri verilmez (silinen #0003 başka kayda verilmez).
+    Ayarlar > Gizlilik > "Hasta kayıtları" satırında "Yönet" yanında **"Tümünü sil"**: aynı satır "N kayıt silinsin mi? Geri
+    alınamaz. [Sil] [Vazgeç]" olur, sonra "N kayıt silindi.". Yeni satır açılmadı (kart uzarsa 1440×900'de kaydırma
+    çıkardı). Tümünü silmek kayıt sayacını da sıfırlar (sunum öncesi temizlik: sonraki kayıt yine #0001).
+  - **Örnek görüntüler.** Yükleme alanında "ya da örnekle deneyin" + 4 küçük resim (48×36) + kaynak notu "HAM10000
+    (Tschandl ve ark., 2018), CC BY-NC 4.0". Etiket sınıfı söylemez ("Örnek 3"), dosya adı da (`ornek-3.jpg`). Tıklanınca
+    normal `/api/predict` akışı; otomatik kayda girmez. Örnek analizde fotoğrafın sol altında kaynak notu, fotoğrafın
+    altında **"Gerçek tanı (HAM10000 etiketi): Melanom"** + seçili modun kararıyla karşılaştırma etiketi ("Karar aynı"
+    vurgu / "Karar farklı" uyarı). Satır sınıf kartının içinde değil fotoğrafın altında: fotoğraf karttan kısa, orada boş
+    yer var; kartın içinde iki satır daha sayfayı 1440×900'de 922 px'e uzatıyordu. Görüntüler ve beklenen sonuçlar:
+    `frontend/src/samples.ts`.
+  - **Yükleme alanı sıkıştı** (örneklere yer): ikon kutusu 64 → 52 px, aralık 16 → 12 px; 1360 px altında ikon gizli,
+    "ya da örnekle deneyin" kendi satırında, dört küçük resim tek satırda.
+  - **Grad-CAM (mock).** Mock haritası tasarım renkleriyle (soluk kırmızı/sarı/yeşil) çiziliyordu: fotoğrafa renk filtresi
+    gibi biniyor, ısı haritasına benzemiyordu ("Grad-CAM seçili, etiket var, harita yok" şikâyeti). Artık sunucuyla aynı
+    kodlama: renk jet, alfa = değer. Gerçek sunucuda harita zaten çiziliyordu; e2e artık pikselden doğruluyor (Grad-CAM
+    açık / Orijinal karşılaştırması: değişen piksel > %5, doygun "ısı haritası rengi" piksel artışı > %1; eski mock'ta
+    doygun piksel %0'dı).
+  - Kabul (ölçüldü, Chrome headless, `?demo`, mock API; Yeni Analiz boş / örnek 3 / örnek 4 Normal ve Tarama, Hasta
+    Kayıtları ve silme onayı, Ayarlar ve tümünü silme onayı):
+
+    | Boyut | Sayfa yüksekliği | Satır alt kenarları |
+    |---|---|---|
+    | 1280×720 | Yeni Analiz boş 974, örnek sonucu 919; Kayıtlar 917; Ayarlar 943 (onayda 926). Kayar (izinli) | eşit (ör. örnek 4: 479/479, 747/747/747) |
+    | 1440×900 | 900, hepsi (kaydırma yok) | eşit (boş: 479/479, 723/723/723; örnek 4: 482/482, 726/726/726) |
+    | 1920×1080 | 1080, hepsi | eşit |
+
+    1280'de yükseklik arttı (önceden 895–932): yükleme alanına örnekler, metrik kartlarına iki satırlık başlık eklendi.
 - Giriş ekranı demo (buton "Demo girişi", alanlar isteğe bağlı), Ayarlar'da oturum zaman aşımı yok, akiec adı, risk
   skalası renkleri, 7 sınıflık tablo, karar ile en olası sınıfın ayrı gösterimi: ayrıntılar aşağıda ve "Adım 2" bölümünde.
 
@@ -248,15 +288,15 @@ Giriş ekranı sol paneli: `linear-gradient(124deg, #D0CBC0 0%, #E3E1DA 36%, #EC
 | Seçici (segment) | `--kart` zemin, dolgu 4; aktif öğe siyah + beyaz yazı | mod, tarih, Ayarlar |
 | Model rozeti | `--kart`, 8 px yeşil nokta + "Model hazır" / "ConvNeXt-T · v1" | 2, 3, 4 |
 | Liste satırı | küçük resim 40 + ad + alt satır + 8 px risk noktası; seçili satır beyaz + hafif gölge | 2, 3, 4 |
-| Yükleme alanı | beyaz %60, 1.5 px kesikli çerçeve, 64 px siyah ikon kutusu, iki buton | 2 |
-| Fotoğraf alanı | `--kart`, 1 px çerçeve; yüklenen fotoğraf + Grad-CAM katmanı; Grad-CAM açıkken sol üstte "Grad-CAM: <sınıf> için" etiketi | 3, 4 |
+| Yükleme alanı | beyaz %60, 1.5 px kesikli çerçeve, 52 px siyah ikon kutusu (1360 px altında yok), iki buton, 4 örnek küçük resim (48×36) + kaynak notu | 2 |
+| Fotoğraf alanı | `--kart`, 1 px çerçeve; yüklenen fotoğraf + Grad-CAM katmanı; Grad-CAM açıkken sol üstte "Grad-CAM: <sınıf> için" etiketi; örnek görüntüde sol altta kaynak notu, altında gerçek tanı satırı | 3, 4 |
 | Sınıf kartı | ilk 3 sınıf; 1. satır siyah, diğerleri `--kart`; sıra kutusu 30 px; altta Grad-CAM / Orijinal | 3, 4 |
 | Risk kartı | 42 px değer, 3 parçalı skala (20 px yükseklik, ara 5), "Düşük · Orta · Yüksek"; altında kural açıklaması (metin `docs/api.md`) | 3, 4 |
-| Melanom kartı | 42 px yüzde, `--acik` çubuk üstünde `--melanom` dolgu, siyah 2×28 eşik çizgisi | 3, 4 |
+| Melanom kartı | 42 px yüzde, `--acik` çubuk üstünde `--melanom` dolgu, siyah 2×28 eşik çizgisi; etiket: "Eşiğin altında" / "Eşik %28 aşıldı" / Normal modda karar melanom değilken "Tarama modunda karar melanom olur" | 3, 4 |
 | Sınıf olasılıkları şeridi | 7 eşit hücre, sabit sıra: ad; kod + tür noktası + tür; yüzde; 4 px çubuk; karar sınıfı koyu kenarlık (Figma'da tablo; bkz. "Yeni Analiz ızgarası") | 2, 3, 4 |
 | Asistan paneli | başlık (44 px siyah ikon), mesaj balonları (asistan beyaz, hekim siyah), chip'ler, soru kutusu | 2, 3 |
 | Hekim kontrol listesi | ABCDE, 16 px onay kutuları (seçili siyah + beyaz tik); Hasta Kayıtları'nda salt okunur | 2, 3, 4 |
-| Kayıt geçmişi tablosu | Tarih / Sonuç / Risk / Mod | 4 |
+| Kayıt geçmişi tablosu | Tarih / Sonuç / Risk / Mod / "Sil" (satır içi onay) | 4 |
 | Anahtar (toggle) | 46×28 | 5 |
 | Kaydırıcı | 180 px, 6 px ray | 5 |
 | Model hakkında kartı | `--menu` zemin, 4 metrik kutusu (`--koyu-kart`), eşik etiketleri, Grad-CAM notu (seed 42) | 5 |
